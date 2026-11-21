@@ -1,0 +1,20 @@
+node_modules/
+dist/
+*.log
+.pnpm-store/
+
+# Local environments and credentials
+.env
+.env.*
+*.env
+*.env.*
+.npmrc
+.netrc
+.git-credentials
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+secrets/
