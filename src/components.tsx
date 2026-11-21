@@ -37,7 +37,7 @@ export function MetricCards({ created }: { created: number }) {
   return <div className="metrics grid gap-4">
     {metrics.map(({ title, value, note, icon, tone }, index) => <article className="metric surface flex items-center" key={title} data-tone={tone}>
       <span className="metric-icon grid shrink-0 place-items-center"><Icon name={icon} size={26} /></span>
-      <div className="min-w-0"><h2>{title}</h2><strong>{index === 0 ? 12 + created : value}</strong><p>{note}</p></div>
+      <div className="flex min-w-0 flex-col gap-[2px]"><h2>{title}</h2><strong>{index === 0 ? 12 + created : value}</strong><p>{note}</p></div>
     </article>)}
   </div>
 }
