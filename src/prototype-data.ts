@@ -1,0 +1,37 @@
+import { deals, type Deal } from './data'
+
+export const stages = [
+  { name: 'New Inquiry', color: '#3b82f6', probability: 10 },
+  { name: 'Qualified', color: '#93baff', probability: 25 },
+  { name: 'Proposal', color: '#a78bfa', probability: 50 },
+  { name: 'Negotiation', color: '#f2b544', probability: 75 },
+  { name: 'Won', color: '#22ba96', probability: 100 },
+] as const
+
+const sampleCards = [
+  ["New Inquiry","Package","High","Cobalt Energy","Executive Leadership Retreat","$14,000",10,"Banff","Feb 3 – Feb 6","PK","Send intake form","Nov 13 · 3d in stage"],
+  ["New Inquiry","Hotels","Medium","Vantage Media","Event Crew Travel","$11,000",18,"Las Vegas","Jan 6 – Jan 10","ML","Discovery call","Nov 15 · 1d in stage"],
+  ["New Inquiry","Event","Medium","Meridian Health","Medical Conference Travel","$9,500",14,"Chicago","Dec 2 – Dec 5","ML","Discovery call","Nov 13 · 2d in stage"],
+  ["New Inquiry","Flights","Low","Brightline Logistics","Quarterly Site Visits","$7,200",6,"Vancouver","Jan 12 – Jan 14","DR","Qualify budget","Nov 14 · 1d in stage"],
+  ["Qualified","Package","Medium","Summit Legal LLP","Partner Offsite","$22,000",16,"Barcelona","Feb 18 – Feb 22","DR","Gather traveler profiles","Nov 8 · 6d in stage"],
+  ["Qualified","Package","Low","Northstar Technologies","Group Travel Request","$18,000",12,"Tokyo","Nov 18 – Nov 25","PK","Client meeting","Nov 7 · 4d in stage"],
+  ["Qualified","Flights","Medium","Orion Retail","Buyer Trips – Spring Market","$15,000",9,"Milan","Feb 21 – Feb 27","OS","Check fare options","Nov 9 · 2d in stage"],
+  ["Proposal","Package","High","Horizon Consulting","Corporate Travel Package","$48,000",20,"London","Nov 10 – Nov 15","PK","Review travel request","Nov 5 · 5d in stage"],
+  ["Proposal","Event","Medium","Keystone Pharma","Sales Kickoff 2027","$20,000",45,"Orlando","Jan 19 – Jan 22","ML","Send revised proposal","Nov 10 · 3d in stage"],
+  ["Negotiation","Flights","Medium","Atlas Manufacturing","Annual Flight Contract","$62,000",35,"Paris","Nov 14 – Nov 20","PK","Proposal follow-up","Nov 6 · 7d in stage"],
+  ["Negotiation","Program","High","Lumen Bank","Annual Travel Program","$12,000",25,"Toronto","Ongoing 2027","DR","Final pricing review","Nov 11 · 9d in stage"],
+  ["Won","Package","Medium","Apex Engineering","Project Site Travel","$31,000",22,"Calgary","Dec 8 – Dec 19","PK","Send booking confirmations","Nov 8 · 1d in stage"],
+  ["Won","Flights","Medium","Tidewater Shipping","Crew Rotation Flights","$24,500",30,"Singapore","Monthly","DR","Kickoff call","Nov 9 · 4d in stage"],
+  ["Won","Event","Low","Evergreen Foods","Trade Show Travel","$16,000",14,"Frankfurt","Dec 1 – Dec 5","OS","Issue tickets","Nov 12 · 2d in stage"],
+  ["Won","Package","Low","Nova Insurance","Incentive Trip","$9,800",12,"Cancún","Jan 14 – Jan 18","ML","Collect traveler details","Nov 13 · 6d in stage"],
+] as const
+
+export const boardDeals: Deal[] = sampleCards.map(([stage, travelType, priority, company, opportunity, value, travellers, destination, travel, owner, task, timing], index) => {
+  const dashboardDeal = deals.find(deal => deal.company === company)
+  return {
+    id: dashboardDeal?.id ?? `pipeline-${index}`, company, opportunity, value, travellers, destination, travel, owner, task, timing, stage, travelType, priority,
+    ...dashboardDeal,
+  }
+})
+
+export const owners: Record<string, string> = { PK: 'Peter Kabel' }

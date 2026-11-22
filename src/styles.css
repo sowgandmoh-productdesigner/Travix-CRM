@@ -120,3 +120,59 @@ tbody tr:first-child td { padding-top: 10px; }
 @media (max-width: 400px) {
   .metrics { grid-template-columns: minmax(0, 1fr); }
 }
+
+.profile-open, .profile[open] .profile-closed { display: none; }
+.profile[open] .profile-open { display: block; }
+.profile[open] summary { background: #e5e5e5; }
+.sidebar[data-collapsed=true] .profile summary :is(.profile-open, .profile-closed) { display: none; }
+.profile-popover { min-width: min(218px, calc(100vw - 48px)); }
+.notifications p { max-width: calc(100vw - 48px); }
+
+#sales-pipeline h1 { color: #525252; }
+.shell:has(#sales-pipeline) .nav-item[aria-current] { color: var(--color-info); background: var(--color-info-surface); font-weight: 700; }
+.pipeline-controls { margin-top: 8px; }
+.pipeline-segment { padding: 4px; gap: 4px; background: #e5e5e5; border-radius: 8px; }
+.pipeline-segment button, .pipeline-filter, .pipeline-selects select { min-height: 36px; padding: 6px 12px; font-weight: 500; }
+.pipeline-segment button { border-radius: 6px; }
+.pipeline-segment button[aria-pressed=true] { background: white; box-shadow: 0 1px 2px #0002; }
+.pipeline-filter, .pipeline-selects select { background: white; border: 1px solid var(--color-border); border-radius: 8px; }
+.pipeline-filter { border-radius: 999px; }
+.pipeline-filter[aria-pressed=true] { color: white; background: var(--color-info); border-color: var(--color-info); }
+.pipeline-selects { margin-left: auto; }
+.pipeline-board-scroll { overflow-x: auto; padding: 2px 2px 8px; }
+.pipeline-board { display: grid; grid-template-columns: repeat(5, minmax(190px, 1fr)); align-items: start; gap: 12px; }
+.pipeline-stage { background: white; padding: 12px; border-radius: 14px; min-width: 0; }
+.pipeline-stage header { border-bottom: 3px solid var(--stage-color); margin-bottom: 12px; padding-bottom: 6px; font-size: 12px; }
+.pipeline-stage h2 { font-size: 14px; }
+.stage-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--stage-color); flex: none; }
+.stage-add { min-width: 24px; min-height: 32px; font-size: 20px; }
+.pipeline-deal { display: grid; width: 100%; text-align: left; gap: 4px; padding: 12px; margin-bottom: 10px; font-size: 12px; line-height: 16px; }
+.pipeline-deal:hover { border-color: var(--color-brand); }
+.pipeline-deal > strong { font-size: 14px; margin-top: 4px; }
+.pipeline-tag, .pipeline-priority { padding-inline: 8px; border-radius: 6px; font-size: 11px; background: #eff3f8; }
+.pipeline-priority[data-priority=High] { background: #fdeaea; color: #991b1b; }
+.pipeline-priority[data-priority=Medium] { background: #fff2df; color: #92400e; }
+.pipeline-priority[data-priority=Low] { background: #e6f7ef; color: #166534; }
+.pipeline-subtext { color: #475569; }
+.pipeline-value { font-size: 16px; padding-block: 4px; }
+.pipeline-next { border-top: 1px solid #f0f0f0; padding-top: 8px; }
+.owner-avatar { display: grid; place-items: center; flex: none; border-radius: 50%; width: 28px; height: 28px; background: #e0eaff; color: var(--color-info); }
+
+.deal-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(440px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; overflow-y: auto; background: white; box-shadow: -4px 0 20px #0002; }
+.deal-drawer::backdrop { background: #17171755; }
+.drawer-section { padding: 24px; border-bottom: 1px solid var(--color-border); }
+.drawer-section:last-child { border-bottom: 0; }
+.drawer-stage { padding: 4px 12px; background: #dbeafe; border-radius: 999px; }
+.drawer-close { min-width: 40px; min-height: 40px; }
+.drawer-section h2 { margin: 12px 0 4px; font-size: 24px; line-height: 32px; font-weight: 700; }
+.drawer-section h3 { margin-bottom: 12px; font-size: 16px; line-height: 24px; font-weight: 700; }
+.drawer-fields dt { color: var(--color-muted); font-size: 12px; line-height: 16px; }
+.drawer-fields dd { margin-top: 4px; font-weight: 700; }
+.drawer-fields > div:nth-child(-n+2) dd { font-size: 18px; }
+.drawer-next { padding: 12px; border: 1px solid #bfdbfe; background: #dbeafe; border-radius: var(--radius-panel); }
+.drawer-calendar { background: white; border-radius: var(--radius-panel); padding: 2px; }
+.modal[open] { max-height: calc(100dvh - 32px); overflow-y: auto; }
+
+@media (max-width: 760px) {
+  .pipeline-selects { margin-left: 0; }
+}
