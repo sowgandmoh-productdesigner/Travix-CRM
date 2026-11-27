@@ -1,8 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
 import { metrics, navigation, pipeline, type Deal } from './data'
 
 export function Icon({ name, size }: { name: string; size: number }) {
   return <img className="shrink-0" src={`/figma/${name}.svg`} width={size} height={size} alt="" />
+}
+
+export function PrimaryButton({ type = 'button', className = '', ...props }: ComponentProps<'button'>) {
+  return <button type={type} className={`primary ${className}`.trim()} {...props} />
 }
 
 function Disclosure({ className, label, children, summary }: { className: string; label: string; children: ReactNode; summary: ReactNode }) {
@@ -54,7 +58,7 @@ export function Header({ query, onSearch, onCreate, isPipeline }: { query: strin
       <Disclosure className="notifications" label="Notifications" summary={<Icon name="c6ec2" size={20} />}>
         <p>No new notifications.</p>
       </Disclosure>
-      <button className="primary flex items-center justify-center gap-1 whitespace-nowrap" onClick={onCreate}><Icon name="a6c7d" size={24} />New Opportunity</button>
+      <PrimaryButton className="flex items-center justify-center gap-1 whitespace-nowrap" onClick={onCreate}><Icon name="a6c7d" size={24} />New Opportunity</PrimaryButton>
     </div>
   </header>
 }
