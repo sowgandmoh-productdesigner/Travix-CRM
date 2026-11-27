@@ -25,13 +25,15 @@ function Disclosure({ className, label, children, summary }: { className: string
   </details>
 }
 
-export function Sidebar({ collapsed, toggle, current, onUnavailable }: { collapsed: boolean; toggle: () => void; current: string; onUnavailable: (label: string) => void }) {
+export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline }: { collapsed: boolean; toggle: () => void; current: string; onUnavailable: (label: string) => void; isPipeline: boolean }) {
   return <aside className="sidebar flex flex-col" data-collapsed={collapsed}>
-    <a className="brand flex items-center" href="#dashboard"><Icon name="5e278" size={32} /><strong>Travel CRM</strong></a>
+    <a className="brand flex items-center" href="#dashboard"><Icon name={isPipeline ? '5e278' : 'dashboard-brand'} size={32} /><strong>Travel CRM</strong></a>
     <button className="sidebar-toggle grid place-items-center" onClick={toggle} aria-expanded={!collapsed} aria-controls="sidebar-nav" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="da917" size={20} /></button>
     <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-2.5">
-      {navigation.map(([label, icon, id]) => {
-        const content = <><Icon name={icon} size={20} /><span>{label}</span></>
+      {navigation.map(([originalLabel, icon, id]) => {
+        const isSalePipelineLink = id === 'sales-pipeline'
+        const label = !isPipeline && id === 'dashboard' ? 'Dashboard' : originalLabel
+        const content = <><Icon name={!isPipeline && isSalePipelineLink ? 'dashboard-sales-pipeline' : icon} size={20} /><span>{label}</span></>
         const style = 'nav-item flex items-center gap-3 text-left'
         return id
           ? <a className={style} key={label} href={`#${id}`} aria-label={label} aria-current={id === current ? 'location' : undefined} title={label}>{content}</a>
@@ -73,13 +75,25 @@ export function Panel({ id, title, icon, children, destination }: { id: string; 
   </section>
 }
 
-export function Badge() {
-  return <span className="badge">Text</span>
+const badgeTones = {
+  'Travel Request': 'info',
+  Proposal: 'neutral',
+  'In Progress': 'info',
+  Pending: 'warning',
+  Scheduled: 'success',
+  Confirmed: 'success',
+  High: 'danger',
+  Medium: 'warning',
+  Low: 'success',
+} as const
+
+export function Badge({ label }: { label?: keyof typeof badgeTones }) {
+  return label ? <span className="badge" data-tone={badgeTones[label]}>{label}</span> : '—'
 }
 
-export type Column = { label: string; width: number; cell: (deal: Deal) => ReactNode }
-export function DealTable({ label, columns, rows, minWidth, framed = true }: { label: string; columns: Column[]; rows: Deal[]; minWidth: number; framed?: boolean }) {
-  return <div className={`table-scroll ${framed ? 'framed' : ''}`} role="region" aria-label={label} tabIndex={0}>
+export type Column<Row extends Deal = Deal> = { label: string; width: number; cell: (deal: Row) => ReactNode }
+export function DealTable<Row extends Deal>({ label, columns, rows, minWidth }: { label: string; columns: Column<Row>[]; rows: Row[]; minWidth: number }) {
+  return <div className="table-scroll" role="region" aria-label={label} tabIndex={0}>
     <table aria-label={label} style={{ minWidth }}>
       <colgroup>{columns.map(({ width }, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
       <thead><tr>{columns.map(({ label }, index) => <th key={index} scope="col">{label}</th>)}</tr></thead>
@@ -93,17 +107,28 @@ export function DealTable({ label, columns, rows, minWidth, framed = true }: { l
   </div>
 }
 
+const donutSegments = [
+  { name: 'lost', top: '67.82%', left: '68.62%' },
+  { name: 'won', top: 0, left: '50.97%' },
+  { name: 'in-progress', top: 0, left: '1.11%' },
+  { name: 'review', top: '41.26%', left: 0 },
+  { name: 'pending', top: '84.62%', left: '43.27%' },
+]
+
 export function PipelineChart() {
-  return <figure className="pipeline-chart">
-    <div className="flex items-center justify-between gap-3">
-      <div className="donut grid place-items-center">
-        {['d81aa', 'b8e11', '6ca1d'].map(layer => <img className="absolute inset-0" key={layer} src={`/figma/${layer}.svg`} alt="" />)}
-        <div className="relative text-center">4<span>Total<br />Deals</span></div>
+  return <figure className="pipeline-chart" aria-label="Travel pipeline by status">
+    <div className="donut">
+      <img src="/figma/dashboard-donut-base.svg" width="162" height="162" alt="" />
+      <div className="donut-segments" aria-hidden="true">
+        {donutSegments.map(({ name, top, left }) => <img key={name} src={`/figma/dashboard-donut-${name}.svg`} style={{ top, left }} alt="" />)}
       </div>
-      <ul className="legend">
-        {pipeline.map(([label, percentage, icon]) => <li key={label}><div className="flex items-center justify-between gap-1"><span className="flex items-center gap-1"><Icon name={icon} size={10} />{label}</span><span aria-label={`${percentage} percent`}>%{percentage}</span></div><img src="/figma/899f2.svg" width="136" height="1" alt="" /></li>)}
-      </ul>
+      <strong>4</strong><span>Total<br />Requests</span>
     </div>
-    <figcaption>Shows deal distribution by category, percentage, and total.</figcaption>
+    <ul className="legend">
+      {pipeline.map(([label, percentage, icon]) => <li key={label} className="flex items-center justify-between gap-1">
+        <span className="flex items-center gap-1"><Icon name={icon} size={10} />{label}</span>
+        <span>{percentage}%</span>
+      </li>)}
+    </ul>
   </figure>
 }

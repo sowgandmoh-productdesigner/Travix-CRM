@@ -15,10 +15,35 @@ export type Deal = {
   priority?: string
 }
 
-export const deals: Deal[] = [
-  { id: 'horizon', stage: 'Proposal', company: 'Horizon Consulting', opportunity: 'Corporate Travel Package', date: 'July 1, 2024', destination: 'London', travel: 'Nov 10 - Nov 15', task: 'Review travel request', value: '$48,000', travellers: 20 },
-  { id: 'atlas', stage: 'Negotiation', company: 'Atlas Manufacturing', opportunity: 'Annual Flight Contract', date: 'July 25, 2024', destination: 'Paris', travel: 'Nov 14 - Nov 20', task: 'Proposal follow-up', value: '$58,000', travellers: 35 },
-  { id: 'northstar', stage: 'Qualified', company: 'Northstar Technologies', opportunity: 'Group Travel Request', date: 'August 1, 2024', destination: 'Tokyo', travel: 'Nov 18 - Nov 25', task: 'Client meeting', value: '$18,000', travellers: 12 },
+type Priority = 'High' | 'Medium' | 'Low'
+
+export type DashboardDeal = Deal & {
+  requestType?: 'Travel Request' | 'Proposal'
+  reviewStatus?: 'Pending' | 'Scheduled'
+  followUpStatus?: 'Confirmed' | 'In Progress' | 'Pending'
+  taskPriority?: Priority
+  priority?: Priority
+}
+
+export const deals: DashboardDeal[] = [
+  {
+    id: 'horizon', stage: 'Proposal', company: 'Horizon Consulting', opportunity: 'Corporate Travel Package',
+    date: 'July 1, 2024', destination: 'London', travel: 'Nov 10 - Nov 15', task: 'Review travel request',
+    value: '$48,000', travellers: 20, requestType: 'Travel Request', reviewStatus: 'Pending',
+    followUpStatus: 'Confirmed', taskPriority: 'High', priority: 'High',
+  },
+  {
+    id: 'atlas', stage: 'Negotiation', company: 'Atlas Manufacturing', opportunity: 'Annual Flight Contract',
+    date: 'July 25, 2024', destination: 'Paris', travel: 'Nov 14 - Nov 20', task: 'Proposal follow-up',
+    value: '$58,000', travellers: 35, requestType: 'Proposal', reviewStatus: 'Pending',
+    followUpStatus: 'In Progress', taskPriority: 'Medium', priority: 'Medium',
+  },
+  {
+    id: 'northstar', stage: 'Qualified', company: 'Northstar Technologies', opportunity: 'Group Travel Request',
+    date: 'August 1, 2024', destination: 'Tokyo', travel: 'Nov 18 - Nov 25', task: 'Client meeting',
+    value: '$18,000', travellers: 12, requestType: 'Travel Request', reviewStatus: 'Scheduled',
+    followUpStatus: 'Pending', taskPriority: 'Medium', priority: 'Low',
+  },
 ]
 
 export const metrics = [
