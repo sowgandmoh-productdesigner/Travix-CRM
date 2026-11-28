@@ -30,21 +30,26 @@ function Disclosure({ className, label, children, summary }: { className: string
 }
 
 export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline }: { collapsed: boolean; toggle: () => void; current: string; onUnavailable: (label: string) => void; isPipeline: boolean }) {
+  const activeId = isPipeline ? current : 'dashboard'
+
   return <aside className="sidebar flex flex-col" data-collapsed={collapsed}>
-    <a className="brand flex items-center" href="#dashboard"><Icon name={isPipeline ? '5e278' : 'dashboard-brand'} size={32} /><strong>Travel CRM</strong></a>
-    <button className="sidebar-toggle grid place-items-center" onClick={toggle} aria-expanded={!collapsed} aria-controls="sidebar-nav" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="da917" size={20} /></button>
+    <div className="sidebar-heading">
+      <a className="brand flex items-center" href="#dashboard" aria-label="Travel CRM"><Icon name={isPipeline ? '5e278' : 'dashboard-brand'} size={32} /><strong>Travel CRM</strong></a>
+      <button className="sidebar-toggle grid place-items-center" type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="sidebar-nav" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="da917" size={20} /></button>
+    </div>
     <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-2.5">
       {navigation.map(([originalLabel, icon, id]) => {
-        const isSalePipelineLink = id === 'sales-pipeline'
-        const label = !isPipeline && id === 'dashboard' ? 'Dashboard' : originalLabel
-        const content = <><Icon name={!isPipeline && isSalePipelineLink ? 'dashboard-sales-pipeline' : icon} size={20} /><span>{label}</span></>
+        const isDashboardLink = !isPipeline && id === 'dashboard'
+        const label = isDashboardLink ? 'Dashboard' : originalLabel
+        const dashboardIcon = id === 'sales-pipeline' ? 'dashboard-sales-pipeline' : icon
+        const content = <><Icon name={isDashboardLink ? 'dashboard-nav-active' : isPipeline ? icon : dashboardIcon} size={20} /><span>{label}</span></>
         const style = 'nav-item flex items-center gap-3 text-left'
         return id
-          ? <a className={style} key={label} href={`#${id}`} aria-label={label} aria-current={id === current ? 'location' : undefined} title={label}>{content}</a>
+          ? <a className={style} key={label} href={`#${id}`} aria-label={label} aria-current={id === activeId ? 'page' : undefined} title={label}>{content}</a>
           : <button className={style} key={label} type="button" aria-label={label} title={label} onClick={() => onUnavailable(label)}>{content}</button>
       })}
     </nav>
-    <Disclosure className="profile" label="Profile" summary={<><div className="avatar"><img src="/figma/93c25.png" alt="" /></div><span>Name</span><div className="profile-closed"><Icon name="162b7" size={20} /></div><div className="profile-open"><Icon name="58e06" size={20} /></div></>}>
+    <Disclosure className="profile" label="Profile" summary={<><div className="avatar"><img src="/figma/93c25.png" alt="" /></div><span>Name</span><div className="profile-closed"><Icon name={isPipeline ? '162b7' : 'dashboard-profile-chevron'} size={20} /></div><div className="profile-open"><Icon name="58e06" size={20} /></div></>}>
       <p className="profile-popover">Name · Travel CRM</p>
     </Disclosure>
   </aside>
@@ -73,8 +78,14 @@ export function MetricCards({ created }: { created: number }) {
 }
 
 export function Panel({ id, title, icon, children, destination }: { id: string; title: string; icon: string; children: ReactNode; destination?: string }) {
+  const chevron = <Icon name="dashboard-panel-chevron" size={24} />
+
   return <section id={id} aria-labelledby={`${id}-title`} className="panel surface min-w-0">
-    <header className="flex items-center gap-3"><Icon name={icon} size={24} /><h2 id={`${id}-title`} className="grow">{title}</h2>{destination ? <a href={destination} aria-label="Open Sale Pipeline"><Icon name="aac59" size={24} /></a> : <Icon name="aac59" size={24} />}</header>
+    <header className="flex items-center gap-3">
+      <Icon name={icon} size={24} />
+      <h2 id={`${id}-title`} className="grow">{title}</h2>
+      {destination ? <a href={destination} aria-label="Open Sale Pipeline">{chevron}</a> : chevron}
+    </header>
     {children}
   </section>
 }

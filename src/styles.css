@@ -54,16 +54,23 @@ summary::-webkit-details-marker { display: none; }
   border-radius: 0;
   box-shadow: none;
 }
-.shell[data-view=dashboard] .sidebar-toggle { right: -17px; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface); }
-.shell[data-view=dashboard] .sidebar nav { gap: 8px; padding: 4px 0; margin-inline: -4px; }
-.shell[data-view=dashboard] .nav-item[href='#sales-pipeline'] { color: var(--color-brand); background: var(--color-brand-surface); }
-.shell[data-view=dashboard] .profile { margin-inline: -9px; }
-.shell[data-view=dashboard] .profile summary { padding-inline: 0; }
-#dashboard { gap: 16px; padding: 16px 32px 28px; }
-#dashboard .page-header { padding-inline: 16px; }
+.shell[data-view=dashboard] .sidebar-heading {
+  display: flex;
+  align-items: center;
+  padding: 8px 8px 16px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.shell[data-view=dashboard] .brand { flex: 1; min-width: 0; height: auto; padding: 0; border: 0; }
+.shell[data-view=dashboard] .brand strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.shell[data-view=dashboard] .sidebar-toggle { position: static; flex: none; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
+.shell[data-view=dashboard] .sidebar[data-collapsed=true] .sidebar-heading { flex-direction: column; gap: 8px; padding-inline: 0; }
+.shell[data-view=dashboard] .sidebar nav { gap: 8px; }
+.shell[data-view=dashboard] .nav-item[aria-current] { color: var(--color-brand); background: var(--color-brand-surface); }
+#dashboard { gap: 16px; margin-top: 3px; padding: 16px 32px 25px; background: var(--color-canvas-subtle); }
 #dashboard .page-header > div:first-child { align-self: flex-start; }
-#dashboard .search { gap: 8px; width: 339px; padding-right: 4px; box-shadow: none; }
+#dashboard .search { gap: 8px; width: 337px; padding-right: 0; box-shadow: none; }
 #dashboard .search input { text-overflow: ellipsis; }
+#dashboard .notifications summary { width: 40px; height: 40px; }
 
 .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .metric { min-height: 92px; padding-inline: 16px; gap: 16px; box-shadow: none; }
@@ -93,6 +100,7 @@ summary::-webkit-details-marker { display: none; }
 #dashboard .table-scroll :is(th, td):not(:first-child) { padding-left: 16px; }
 #dashboard .table-scroll td:not(:last-child) { padding-right: 0; }
 :is(#tasks td:nth-child(3), #task-overview td:nth-child(2), #deals td:nth-child(6)) .cell-content { margin-right: -12px; }
+#task-overview td:first-child .cell-content { margin-right: -4px; }
 .table-scroll tbody tr:first-child td { height: 64px; padding-top: 8px; }
 .table-scroll tbody tr:not(:last-child) { background: linear-gradient(var(--color-border), var(--color-border)) center bottom / calc(100% - 22px) 1px no-repeat; }
 .cell-content { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -142,15 +150,15 @@ summary::-webkit-details-marker { display: none; }
   .sidebar { position: relative; top: auto; height: auto; min-height: 0; padding-bottom: 0; }
   .shell[data-view=dashboard], .shell[data-view=dashboard][data-collapsed=true] { grid-template-columns: minmax(0, 1fr); }
   .shell[data-view=dashboard] .sidebar { height: auto; }
-  .shell[data-view=dashboard] .sidebar-toggle { right: 12px; }
+  .shell[data-view=dashboard] .sidebar[data-collapsed=true] .sidebar-heading { flex-direction: row; gap: 0; padding-inline: 8px; }
+  .shell[data-view=dashboard] .sidebar[data-collapsed=true] .brand { padding-inline: 0; }
   .shell[data-view=dashboard] .sidebar[data-collapsed=true] .brand strong { display: block; }
   .sidebar-toggle { top: 12px; right: 12px; }
   .sidebar[data-collapsed=true] :is(nav, .profile) { display: none; }
   .sidebar[data-collapsed=true] .brand { justify-content: flex-start; padding-inline: 8px; }
   .sidebar[data-collapsed=true] .brand strong { display: block; }
   .dashboard { padding-top: 4px; }
-  #dashboard { padding: 4px 12px 24px; }
-  #dashboard .page-header { padding-inline: 0; }
+  #dashboard { margin-top: 0; padding: 4px 12px 24px; }
   .header-actions { width: 100%; flex-wrap: wrap; gap: 8px; }
   .search, #dashboard .search { width: auto; flex: 1 1 220px; height: 44px; }
   .panel { padding: 12px; }
