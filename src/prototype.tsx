@@ -1,11 +1,34 @@
 import { useState, type Ref, type CSSProperties } from 'react'
-import { DealTable, Icon, type Column } from './components'
+import { DealTable, Disclosure, Icon, MetricCards, type Column } from './components'
 import type { Deal } from './data'
 import { owners, stages } from './prototype-data'
 
 const dollars = (value?: string) => Number(value?.replace(/[^\d]/g, '')) || 0
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
-const pipelineMetrics = ['Total Opportunities', 'Total Pipeline Value', 'Avg Sales Cycle', 'Win rate']
+const dealScopes = ['All deals', 'My deals', 'High priority']
+const pipelineViews = [['Board', 'pipeline-board'], ['List', '23faa']] as const
+
+function PipelineDealCard({ deal, onDetails }: { deal: Deal; onDetails: (deal: Deal) => void }) {
+  return <button type="button" className="surface pipeline-deal" onClick={() => onDetails(deal)} aria-label={`View details for ${deal.company}`}>
+    <span className="pipeline-deal-tags flex justify-between">
+      {deal.travelType && <span className="pipeline-tag">{deal.travelType}</span>}
+      {deal.priority && <span className="pipeline-priority ml-auto" data-priority={deal.priority}>{deal.priority}</span>}
+    </span>
+    <strong className="pipeline-deal-name">{deal.company}</strong>
+    <span className="flex items-center justify-between gap-1">
+      <strong>{deal.value ?? 'Unavailable'}</strong>
+      {deal.travellers !== undefined && <span className="flex items-center gap-1" aria-label={`${deal.travellers} travellers`}><Icon name="pipeline-travellers" size={20} />{deal.travellers}</span>}
+    </span>
+    {deal.destination && <span className="pipeline-destination flex items-start gap-1">
+      <Icon name="pipeline-location" size={20} />
+      <span>{deal.destination}{deal.travel && <small>{deal.travel}</small>}</span>
+    </span>}
+    {deal.task && <span className="pipeline-next flex items-center gap-2">
+      {deal.owner && <span className="owner-avatar">{deal.owner}</span>}
+      <span><strong>{deal.task}</strong>{deal.timing && <small>{deal.timing}</small>}</span>
+    </span>}
+  </button>
+}
 
 export function SalesPipeline({ allDeals, matches, onDetails, onCreate }: {
   allDeals: Deal[]
@@ -24,7 +47,13 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate }: {
     (scope !== 'High priority' || deal.priority === 'High') &&
     (travelType === 'All' || deal.travelType === travelType)
   ).sort((first, second) => sort === 'Company' ? first.company.localeCompare(second.company) : dollars(second.value) - dollars(first.value))
-  const values = [allDeals.length, currency.format(allDeals.reduce((sum, deal) => sum + dollars(deal.value), 0)), '28 days', '32%']
+  const stageGroups = stages.map(stage => ({ ...stage, deals: rows.filter(deal => deal.stage === stage.name) }))
+  const pipelineMetrics = [
+    { value: allDeals.length, note: 'Total Opportunities', icon: '7f05c', tone: 'blue' },
+    { value: currency.format(allDeals.reduce((sum, deal) => sum + dollars(deal.value), 0)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
+    { value: '28 days', note: 'Avg Sales Cycle', icon: '95a2c', tone: 'purple' },
+    { value: '32%', note: 'Win rate', icon: '3e55e', tone: 'green' },
+  ]
   const columns: Column[] = [
     { label: 'Company', width: 25, cell: deal => deal.company },
     { label: 'Opportunity', width: 30, cell: deal => deal.opportunity },
@@ -34,48 +63,70 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate }: {
   ]
 
   return <>
-    <div className="metrics grid gap-4">
-      {pipelineMetrics.map((label, index) => <article className="metric surface flex items-center" key={label}>
-        <span className="metric-icon grid shrink-0 place-items-center"><Icon name="7f05c" size={26} /></span>
-        <div className="min-w-0"><strong>{values[index]}</strong><span className="text-muted">{label}</span></div>
-      </article>)}
-    </div>
+    <MetricCards items={pipelineMetrics} />
+    <section className="surface pipeline-overview" aria-labelledby="pipeline-overview-title">
+      <h2 id="pipeline-overview-title">Deal Overview</h2>
+      <div className="pipeline-stage-bar" aria-hidden="true">
+        {stageGroups.filter(stage => stage.deals.length > 0).map(({ name, color, deals }) =>
+          <span key={name} style={{ backgroundColor: color, flexGrow: deals.length }} />,
+        )}
+      </div>
+      <div className="pipeline-overview-meta">
+        <ul className="pipeline-stage-legend">
+          {stageGroups.map(({ name, icon, deals }) =>
+            <li className="flex items-center gap-2" key={name}><Icon name={icon} size={10} />{name}<strong>{deals.length}</strong></li>,
+          )}
+        </ul>
+        <p>{rows.length} total {rows.length === 1 ? 'request' : 'requests'} · share of deals by stage</p>
+      </div>
+    </section>
     <div className="pipeline-controls flex flex-wrap items-center gap-3" aria-label="Pipeline filters">
-      <div className="pipeline-segment flex" aria-label="Pipeline view">
-        {['Board', 'List'].map(label => <button key={label} type="button" aria-pressed={view === label} onClick={() => setView(label)}>{label}</button>)}
+      <div className="pipeline-segment flex" role="group" aria-label="Pipeline view">
+        {pipelineViews.map(([label, icon]) => <button key={label} type="button" aria-pressed={view === label} onClick={() => setView(label)}><Icon name={icon} size={20} />{label}</button>)}
       </div>
-      <div className="flex flex-wrap gap-2" aria-label="Filter deals">
-        {['All deals', 'My deals', 'High priority'].map(label => <button key={label} className="pipeline-filter" type="button" aria-pressed={scope === label} onClick={() => setScope(label)}>{label}</button>)}
-      </div>
-      <div className="pipeline-selects flex flex-wrap gap-2">
-        <select aria-label="Travel type" value={travelType} onChange={event => setTravelType(event.target.value)}>
-          {['All', ...travelTypes].map(type => <option key={type} value={type}>Travel type: {type}</option>)}
-        </select>
-        <select aria-label="Sort deals" value={sort} onChange={event => setSort(event.target.value)}>
-          <option>Deal value</option><option>Company</option>
-        </select>
+      <div className="pipeline-selects flex flex-wrap gap-3">
+        <div className="pipeline-select pipeline-travel-type">
+          <select aria-label="Travel type" value={travelType} onChange={event => setTravelType(event.target.value)}>
+            {['All', ...travelTypes].map(type => <option key={type} value={type}>Travel type: {type}</option>)}
+          </select>
+          <Icon name="pipeline-angle-down" size={28} />
+        </div>
+        <div className="pipeline-select pipeline-sort" data-filtered={scope !== 'All deals'}>
+          <Disclosure className="pipeline-scope" label={scope === 'All deals' ? 'Filter deals' : `Filter deals, ${scope} selected`} summary={<Icon name="pipeline-filter" size={28} />}>
+            <div className="pipeline-scope-menu surface" role="group" aria-label="Deal scope">
+              {dealScopes.map(label => <button key={label} type="button" aria-pressed={scope === label} onClick={event => {
+                setScope(label)
+                const details = event.currentTarget.closest('details')
+                if (details) {
+                  details.open = false
+                  details.querySelector('summary')?.focus()
+                }
+              }}>{label}</button>)}
+            </div>
+          </Disclosure>
+          <select aria-label="Sort deals" value={sort} onChange={event => setSort(event.target.value)}>
+            <option value="Deal value">Sort: Deal value</option><option value="Company">Sort: Company</option>
+          </select>
+          <Icon name="pipeline-angle-down" size={28} />
+        </div>
       </div>
     </div>
     {view === 'List' ? <div className="surface p-4"><DealTable label="Pipeline deals" columns={columns} rows={rows} minWidth={650} /></div> : <>
       {rows.length === 0 && <p role="status" className="text-muted">No matching opportunities.</p>}
       <div className="pipeline-board-scroll" tabIndex={0} role="region" aria-label="Sale Pipeline board">
         <div className="pipeline-board">
-          {stages.map(({ name, probability, color }) => {
-            const stageDeals = rows.filter(deal => deal.stage === name)
-            return <section key={name} className="pipeline-stage" style={{ '--stage-color': color } as CSSProperties} aria-label={name}>
+          {stageGroups.map(({ name, icon, probability, color, deals }) =>
+            <section key={name} className="pipeline-stage" style={{ '--stage-color': color } as CSSProperties} aria-label={name}>
               <header>
-                <div className="flex items-center gap-2"><span className="stage-dot" /><h2 className="font-bold">{name}</h2><span>{stageDeals.length}</span><button className="stage-add ml-auto" type="button" aria-label={`New opportunity in ${name}`} onClick={() => onCreate(name)}>+</button></div>
-                <div className="flex flex-wrap justify-between gap-1"><strong>{currency.format(stageDeals.reduce((sum, deal) => sum + dollars(deal.value), 0))}</strong><span>{probability}% win prob.</span></div>
+                <div className="flex items-center gap-2">
+                  <Icon name={icon} size={10} /><h2>{name}</h2><span>{deals.length}</span>
+                  <button className="stage-add ml-auto grid place-items-center" type="button" aria-label={`New opportunity in ${name}`} onClick={() => onCreate(name)}><Icon name="pipeline-add" size={20} /></button>
+                </div>
+                <div className="flex flex-wrap justify-between gap-1"><strong>{currency.format(deals.reduce((sum, deal) => sum + dollars(deal.value), 0))}</strong><span>{probability}% win prob.</span></div>
               </header>
-              {stageDeals.map(deal => <button type="button" className="surface pipeline-deal" key={deal.id} onClick={() => onDetails(deal)} aria-label={`View details for ${deal.company}`}>
-                <span className="flex flex-wrap justify-between gap-1">{deal.travelType && <span className="pipeline-tag">{deal.travelType}</span>}{deal.priority && <span className="pipeline-priority" data-priority={deal.priority}>{deal.priority}</span>}</span>
-                <strong>{deal.company}</strong><span className="pipeline-subtext">{deal.opportunity}</span>
-                <span className="flex justify-between gap-1"><strong className="pipeline-value">{deal.value ?? 'Unavailable'}</strong>{deal.travellers !== undefined && <span>{deal.travellers} travellers</span>}</span>
-                {deal.destination && <span className="pipeline-subtext">{deal.destination} · {deal.travel}</span>}
-                {deal.task && <span className="pipeline-next flex items-center gap-2"><span className="owner-avatar">{deal.owner}</span><span>{deal.task}<small className="block pipeline-subtext">{deal.timing}</small></span></span>}
-              </button>)}
-            </section>
-          })}
+              {deals.map(deal => <PipelineDealCard key={deal.id} deal={deal} onDetails={onDetails} />)}
+            </section>,
+          )}
         </div>
       </div>
     </>}

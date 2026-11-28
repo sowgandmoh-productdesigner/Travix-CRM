@@ -103,7 +103,7 @@ export function Dashboard() {
 
   return <div className="shell" data-collapsed={collapsed} data-view={isPipeline ? 'pipeline' : 'dashboard'}>
     <Sidebar collapsed={collapsed} toggle={() => setCollapsed(value => !value)} current={destination} onUnavailable={openUnavailable} isPipeline={isPipeline} />
-    <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col gap-6">
+    <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} />
       {isPipeline ? <SalesPipeline allDeals={[...boardDeals, ...added]} matches={matches} onDetails={openDetails} onCreate={openCreate} /> : <>
         <MetricCards created={added.length} />

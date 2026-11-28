@@ -1,11 +1,11 @@
 import { deals, type Deal } from './data'
 
 export const stages = [
-  { name: 'New Inquiry', color: '#3b82f6', probability: 10 },
-  { name: 'Qualified', color: '#93baff', probability: 25 },
-  { name: 'Proposal', color: '#a78bfa', probability: 50 },
-  { name: 'Negotiation', color: '#f2b544', probability: 75 },
-  { name: 'Won', color: '#22ba96', probability: 100 },
+  { name: 'New Inquiry', icon: 'pipeline-dot-inquiry', color: 'var(--color-brand)', probability: 10 },
+  { name: 'Qualified', icon: 'pipeline-dot-qualified', color: 'var(--color-brand-border)', probability: 25 },
+  { name: 'Proposal', icon: 'pipeline-dot-proposal', color: 'var(--color-pipeline-proposal)', probability: 50 },
+  { name: 'Negotiation', icon: 'pipeline-dot-negotiation', color: 'var(--color-pipeline-negotiation)', probability: 75 },
+  { name: 'Won', icon: 'pipeline-dot-won', color: 'var(--color-pipeline-won)', probability: 100 },
 ] as const
 
 const sampleCards = [

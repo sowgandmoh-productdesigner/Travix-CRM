@@ -29,6 +29,10 @@
   --color-danger-surface: #fef2f2;
   --color-accent-surface: #f2ecfe;
 
+  --color-pipeline-proposal: #9b6cf0;
+  --color-pipeline-negotiation: #eab308;
+  --color-pipeline-won: #22c55e;
+
   --radius-panel: 10px;
   --radius-dashboard-panel: 8px;
 }

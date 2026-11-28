@@ -9,7 +9,7 @@ export function PrimaryButton({ type = 'button', className = '', ...props }: Com
   return <button type={type} className={`primary ${className}`.trim()} {...props} />
 }
 
-function Disclosure({ className, label, children, summary }: { className: string; label: string; children: ReactNode; summary: ReactNode }) {
+export function Disclosure({ className, label, children, summary }: { className: string; label: string; children: ReactNode; summary: ReactNode }) {
   const details = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     function dismiss(event: PointerEvent) {
@@ -34,22 +34,20 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline 
 
   return <aside className="sidebar flex flex-col" data-collapsed={collapsed}>
     <div className="sidebar-heading">
-      <a className="brand flex items-center" href="#dashboard" aria-label="Travel CRM"><Icon name={isPipeline ? '5e278' : 'dashboard-brand'} size={32} /><strong>Travel CRM</strong></a>
+      <a className="brand flex items-center" href="#dashboard" aria-label="Travel CRM"><Icon name="dashboard-brand" size={32} /><strong>Travel CRM</strong></a>
       <button className="sidebar-toggle grid place-items-center" type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="sidebar-nav" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="da917" size={20} /></button>
     </div>
     <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-2.5">
-      {navigation.map(([originalLabel, icon, id]) => {
-        const isDashboardLink = !isPipeline && id === 'dashboard'
-        const label = isDashboardLink ? 'Dashboard' : originalLabel
-        const dashboardIcon = id === 'sales-pipeline' ? 'dashboard-sales-pipeline' : icon
-        const content = <><Icon name={isDashboardLink ? 'dashboard-nav-active' : isPipeline ? icon : dashboardIcon} size={20} /><span>{label}</span></>
+      {navigation.map(([label, icon, id]) => {
+        const navIcon = !isPipeline && id === 'dashboard' ? 'dashboard-nav-active' : icon
+        const content = <><Icon name={navIcon} size={20} /><span>{label}</span></>
         const style = 'nav-item flex items-center gap-3 text-left'
         return id
           ? <a className={style} key={label} href={`#${id}`} aria-label={label} aria-current={id === activeId ? 'page' : undefined} title={label}>{content}</a>
           : <button className={style} key={label} type="button" aria-label={label} title={label} onClick={() => onUnavailable(label)}>{content}</button>
       })}
     </nav>
-    <Disclosure className="profile" label="Profile" summary={<><div className="avatar"><img src="/figma/93c25.png" alt="" /></div><span>Name</span><div className="profile-closed"><Icon name={isPipeline ? '162b7' : 'dashboard-profile-chevron'} size={20} /></div><div className="profile-open"><Icon name="58e06" size={20} /></div></>}>
+    <Disclosure className="profile" label="Profile" summary={<><div className="avatar"><img src="/figma/93c25.png" alt="" /></div><span>Name</span><div className="profile-closed"><Icon name="dashboard-profile-chevron" size={20} /></div><div className="profile-open"><Icon name="58e06" size={20} /></div></>}>
       <p className="profile-popover">Name · Travel CRM</p>
     </Disclosure>
   </aside>
@@ -68,11 +66,19 @@ export function Header({ query, onSearch, onCreate, isPipeline }: { query: strin
   </header>
 }
 
-export function MetricCards({ created }: { created: number }) {
+type Metric = { title?: string; value: string | number; note: string; icon: string; tone: string }
+
+type MetricCardsProps = { created: number; items?: never } | { items: readonly Metric[]; created?: never }
+
+export function MetricCards({ created = 0, items }: MetricCardsProps) {
+  const cards = items ?? metrics.map((metric, index) =>
+    index === 0 ? { ...metric, value: Number(metric.value) + created } : metric,
+  )
+
   return <div className="metrics grid gap-4">
-    {metrics.map(({ title, value, note, icon, tone }, index) => <article className="metric surface flex items-center" key={title} data-tone={tone}>
+    {cards.map(({ title, value, note, icon, tone }) => <article className="metric surface flex items-center" key={title ?? note} data-tone={tone}>
       <span className="metric-icon grid shrink-0 place-items-center"><Icon name={icon} size={26} /></span>
-      <div className="flex min-w-0 flex-col gap-[2px]"><h2>{title}</h2><strong>{index === 0 ? 12 + created : value}</strong><p>{note}</p></div>
+      <div className="flex min-w-0 flex-col gap-[2px]">{title && <h2>{title}</h2>}<strong>{value}</strong><p>{note}</p></div>
     </article>)}
   </div>
 }

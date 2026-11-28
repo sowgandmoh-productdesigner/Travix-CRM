@@ -54,7 +54,7 @@ export const metrics = [
 ]
 
 export const navigation = [
-  ['Main menu', '93095', 'dashboard'], ['Sale pipeline', 'a87ee', 'sales-pipeline'],
+  ['Dashboard', '93095', 'dashboard'], ['Sale pipeline', 'dashboard-sales-pipeline', 'sales-pipeline'],
   ['Corporate Accounts', '5e0cf', null], ['Proposals', '23faa', null],
   ['Task & Activities', '2e4ba', 'tasks'], ['Report', '1b32b', 'pipeline'], ['Settings', '023a7', null],
 ] as const
