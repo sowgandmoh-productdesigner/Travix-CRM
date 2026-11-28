@@ -38,12 +38,13 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline 
       <button className="sidebar-toggle grid place-items-center" type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="sidebar-nav" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="da917" size={20} /></button>
     </div>
     <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-2.5">
-      {navigation.map(([label, icon, id]) => {
-        const navIcon = !isPipeline && id === 'dashboard' ? 'dashboard-nav-active' : icon
+      {navigation.map(([label, icon, id, activeIcon]) => {
+        const isActive = id === activeId
+        const navIcon = isActive && activeIcon ? activeIcon : icon
         const content = <><Icon name={navIcon} size={20} /><span>{label}</span></>
         const style = 'nav-item flex items-center gap-3 text-left'
         return id
-          ? <a className={style} key={label} href={`#${id}`} aria-label={label} aria-current={id === activeId ? 'page' : undefined} title={label}>{content}</a>
+          ? <a className={style} key={label} href={`#${id}`} aria-label={label} aria-current={isActive ? 'page' : undefined} title={label}>{content}</a>
           : <button className={style} key={label} type="button" aria-label={label} title={label} onClick={() => onUnavailable(label)}>{content}</button>
       })}
     </nav>
