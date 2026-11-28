@@ -1,3 +1,5 @@
+export type DealActivity = { title: string; detail?: string }
+
 export type Deal = {
   id: string
   company: string
@@ -13,6 +15,8 @@ export type Deal = {
   timing?: string
   travelType?: string
   priority?: string
+  primaryContact?: { name: string; role?: string }
+  activity?: DealActivity[]
 }
 
 type Priority = 'High' | 'Medium' | 'Low'

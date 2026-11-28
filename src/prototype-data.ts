@@ -1,12 +1,14 @@
 import { deals, type Deal } from './data'
 
 export const stages = [
-  { name: 'New Inquiry', icon: 'pipeline-dot-inquiry', color: 'var(--color-brand)', probability: 10 },
-  { name: 'Qualified', icon: 'pipeline-dot-qualified', color: 'var(--color-brand-border)', probability: 25 },
-  { name: 'Proposal', icon: 'pipeline-dot-proposal', color: 'var(--color-pipeline-proposal)', probability: 50 },
-  { name: 'Negotiation', icon: 'pipeline-dot-negotiation', color: 'var(--color-pipeline-negotiation)', probability: 75 },
-  { name: 'Won', icon: 'pipeline-dot-won', color: 'var(--color-pipeline-won)', probability: 100 },
+  { name: 'New Inquiry', next: 'Proposal', icon: 'pipeline-dot-inquiry', color: 'var(--color-brand)', probability: 10 },
+  { name: 'Qualified', next: 'Proposal', icon: 'pipeline-dot-qualified', color: 'var(--color-brand-border)', probability: 25 },
+  { name: 'Proposal', next: 'Negotiation', icon: 'pipeline-dot-proposal', color: 'var(--color-pipeline-proposal)', probability: 50 },
+  { name: 'Negotiation', next: 'Won', icon: 'pipeline-dot-negotiation', color: 'var(--color-pipeline-negotiation)', probability: 75 },
+  { name: 'Won', next: undefined, icon: 'pipeline-dot-won', color: 'var(--color-pipeline-won)', probability: 100 },
 ] as const
+
+export type PipelineStage = (typeof stages)[number]['name']
 
 const sampleCards = [
   ["New Inquiry","Package","High","Cobalt Energy","Executive Leadership Retreat","$14,000",10,"Banff","Feb 3 – Feb 6","PK","Send intake form","Nov 13 · 3d in stage"],
@@ -26,11 +28,23 @@ const sampleCards = [
   ["Won","Package","Low","Nova Insurance","Incentive Trip","$9,800",12,"Cancún","Jan 14 – Jan 18","ML","Collect traveler details","Nov 13 · 6d in stage"],
 ] as const
 
+const sampleDealDetails: Record<string, Pick<Deal, 'primaryContact' | 'activity'>> = {
+  'pipeline-0': {
+    primaryContact: { name: 'Laura Chen', role: 'Executive Assistant to CEO' },
+    activity: [
+      { title: 'Moved to New Inquiry', detail: '3 days ago' },
+      { title: 'Travel inquiry received from Laura Chen', detail: 'Logged by Sam Brown' },
+    ],
+  },
+}
+
 export const boardDeals: Deal[] = sampleCards.map(([stage, travelType, priority, company, opportunity, value, travellers, destination, travel, owner, task, timing], index) => {
   const dashboardDeal = deals.find(deal => deal.company === company)
+  const id = dashboardDeal?.id ?? `pipeline-${index}`
   return {
-    id: dashboardDeal?.id ?? `pipeline-${index}`, company, opportunity, value, travellers, destination, travel, owner, task, timing, stage, travelType, priority,
+    id, company, opportunity, value, travellers, destination, travel, owner, task, timing, stage, travelType, priority,
     ...dashboardDeal,
+    ...sampleDealDetails[id],
   }
 })
 

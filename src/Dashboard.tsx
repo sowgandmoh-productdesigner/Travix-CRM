@@ -2,13 +2,16 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Badge, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
 import { deals, type DashboardDeal, type Deal } from './data'
 import { DealPanel, SalesPipeline } from './prototype'
-import { boardDeals } from './prototype-data'
+import { boardDeals, type PipelineStage } from './prototype-data'
+
+type DealProgress = Pick<Deal, 'stage' | 'activity'>
 
 export function Dashboard() {
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 760px)').matches)
   const [query, setQuery] = useState('')
   const [added, setAdded] = useState<DashboardDeal[]>([])
-  const [selected, setSelected] = useState<Deal>()
+  const [selectedDeal, setSelectedDeal] = useState<Deal>()
+  const [progressByDeal, setProgressByDeal] = useState<Record<string, DealProgress>>({})
   const [destination, setDestination] = useState(() => window.location.hash.slice(1) || 'dashboard')
   const [unavailable, setUnavailable] = useState('')
   const [createStage, setCreateStage] = useState('New Inquiry')
@@ -35,9 +38,27 @@ export function Dashboard() {
   const taskRows = deals.filter(matches)
   const company = (deal: Deal) => deal.company
   const date = (deal: Deal) => deal.date ?? 'Unavailable'
+  function withProgress(deal: Deal): Deal {
+    return { ...deal, ...progressByDeal[deal.id] }
+  }
+
   function openDetails(deal: Deal) {
-    setSelected(deal)
+    setSelectedDeal(deal)
     details.current?.showModal()
+  }
+
+  function moveDeal(deal: Deal, stage: PipelineStage) {
+    setProgressByDeal(previous => {
+      const current = previous[deal.id]
+      if ((current?.stage ?? deal.stage) !== deal.stage) return previous
+      return {
+        ...previous,
+        [deal.id]: {
+          stage,
+          activity: [{ title: `Moved to ${stage}`, detail: 'Just now' }, ...(current?.activity ?? deal.activity ?? [])],
+        },
+      }
+    })
   }
 
   function openCreate(stage = 'New Inquiry') {
@@ -105,7 +126,7 @@ export function Dashboard() {
     <Sidebar collapsed={collapsed} toggle={() => setCollapsed(value => !value)} current={destination} onUnavailable={openUnavailable} isPipeline={isPipeline} />
     <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} />
-      {isPipeline ? <SalesPipeline allDeals={[...boardDeals, ...added]} matches={matches} onDetails={openDetails} onCreate={openCreate} /> : <>
+      {isPipeline ? <SalesPipeline allDeals={[...boardDeals, ...added].map(withProgress)} matches={matches} onDetails={openDetails} onCreate={openCreate} /> : <>
         <MetricCards created={added.length} />
         <Panel id="attention" title="Opportunities Requiring Attention" icon="dashboard-attention">
           <DealTable label="Opportunities requiring attention" columns={attention} rows={rows} minWidth={825} />
@@ -126,7 +147,7 @@ export function Dashboard() {
         </div>
       </>}
     </main>
-    <DealPanel dialog={details} deal={selected} />
+    <DealPanel dialog={details} deal={selectedDeal && withProgress(selectedDeal)} onMove={moveDeal} />
     <dialog ref={placeholder} className="surface modal" aria-labelledby="unavailable-title">
       <h2 id="unavailable-title">{unavailable}</h2>
       <p className="mb-4">This screen isn’t part of this prototype.</p>

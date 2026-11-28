@@ -1,7 +1,7 @@
-import { useState, type Ref, type CSSProperties } from 'react'
-import { DealTable, Disclosure, Icon, MetricCards, type Column } from './components'
-import type { Deal } from './data'
-import { owners, stages } from './prototype-data'
+import { useRef, useState, type Ref, type CSSProperties, type ReactNode } from 'react'
+import { DealTable, Disclosure, Icon, MetricCards, PrimaryButton, type Column } from './components'
+import type { Deal, DealActivity } from './data'
+import { owners, stages, type PipelineStage } from './prototype-data'
 
 const dollars = (value?: string) => Number(value?.replace(/[^\d]/g, '')) || 0
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
@@ -133,33 +133,95 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate }: {
   </>
 }
 
-export function DealPanel({ dialog, deal }: { dialog: Ref<HTMLDialogElement>; deal?: Deal }) {
-  const fields = [
-    ['Deal value', deal?.value], ['Weighted value', deal?.id === 'pipeline-0' ? '$1,400' : undefined],
-    ['Travelers', deal?.travellers === undefined ? undefined : `${deal.travellers} people`], ['Travel type', deal?.travelType],
-    ['Destination', deal?.destination], ['Travel dates', deal?.travel],
-    ['Primary contact', deal?.id === 'pipeline-0' ? 'Laura Chen' : undefined], ['Account owner', deal?.owner ? owners[deal.owner] ?? deal.owner : undefined],
+function DrawerActivityItem({ title, detail, current = false }: DealActivity & { current?: boolean }) {
+  return <li className="drawer-activity-item flex items-start" aria-current={current ? 'step' : undefined}>
+    <img src={current ? '/figma/deal-activity-current.svg' : '/figma/deal-activity-history.svg'} width={16} height={20} alt="" className="shrink-0" />
+    <div><strong>{title}</strong>{detail && <p className="text-muted">{detail}</p>}</div>
+  </li>
+}
+
+export function DealPanel({ dialog, deal, onMove }: {
+  dialog: Ref<HTMLDialogElement>
+  deal?: Deal
+  onMove: (deal: Deal, stage: PipelineStage) => void
+}) {
+  const [showDetails, setShowDetails] = useState(false)
+  const body = useRef<HTMLDivElement>(null)
+  const detailsButton = useRef<HTMLButtonElement>(null)
+  const stage = stages.find(item => item.name === deal?.stage)
+  const nextStage = stage?.next
+  const ownerName = deal?.owner && (owners[deal.owner] ?? deal.owner)
+  const dueDate = deal?.timing?.split(' · ')[0] ?? deal?.date
+  const dueLabel = dueDate ? `Due ${dueDate}` : undefined
+  const nextStepDetails = [dueLabel, ownerName].filter(Boolean).join(' · ')
+  const activity = deal?.activity ?? []
+  const fields: [string, ReactNode][] = [
+    ['Deal value', deal?.value],
+    ['Weighted value', stage && deal?.value ? currency.format(dollars(deal.value) * stage.probability / 100) : undefined],
+    ['Travelers', deal?.travellers === undefined ? undefined : `${deal.travellers} people`],
+    ['Travel type', deal?.travelType],
+    ['Destination', deal?.destination],
+    ['Travel dates', deal?.travel],
+    ['Primary contact', deal?.primaryContact && <>
+      {deal.primaryContact.name}
+      {deal.primaryContact.role && <small className="drawer-contact-role">{deal.primaryContact.role}</small>}
+    </>],
+    ['Account owner', deal?.owner && <span className="drawer-owner flex items-center">
+      <span className="owner-avatar" aria-hidden="true">{deal.owner}</span>{ownerName}
+    </span>],
   ]
 
-  return <dialog ref={dialog} className="deal-drawer" aria-labelledby="details-title">
-    <header className="drawer-section relative">
-      <div className="flex items-center justify-between gap-4">
-        <span className="drawer-stage flex items-center gap-2"><Icon name="e5d09" size={24} />{deal?.stage}</span>
-        <form method="dialog"><button type="submit" aria-label="Close deal details" className="drawer-close grid place-items-center"><Icon name="24f20" size={32} /></button></form>
+  return <dialog ref={dialog} className="deal-drawer" aria-labelledby="details-title" onClose={() => {
+    setShowDetails(false)
+    body.current?.scrollTo({ top: 0 })
+  }}>
+    <header className="drawer-header drawer-section flex items-start justify-between">
+      <div className="min-w-0">
+        <span className="drawer-stage"><Icon name="e5d09" size={24} /><span aria-live="polite">{deal?.stage}</span></span>
+        <h2 id="details-title">{deal?.company}</h2>
+        <p className="text-muted">{deal?.opportunity}</p>
       </div>
-      <h2 id="details-title">{deal?.company}</h2>
-      <p className="text-muted">{deal?.opportunity}</p>
+      <form method="dialog" className="shrink-0"><button type="submit" aria-label="Close deal details" className="drawer-close grid place-items-center"><Icon name="24f20" size={32} /></button></form>
     </header>
-    <dl className="drawer-section drawer-fields grid grid-cols-2 gap-4">
-      {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Unavailable'}</dd></div>)}
-    </dl>
-    <section className="drawer-section">
-      <h3>Next step</h3>
-      {deal?.task ? <div className="drawer-next flex items-center gap-3"><span className="drawer-calendar"><Icon name="ce2eb" size={32} /></span><div><strong>{deal.task}</strong><div className="text-muted">{deal.timing ?? deal.date}</div></div></div> : <p className="text-muted">No next step in this sample.</p>}
-    </section>
-    <section className="drawer-section">
-      <h3>Activity</h3>
-      {deal?.id === 'pipeline-0' ? <div className="flex items-start gap-3"><Icon name="bebfc" size={12} /><div>Send intake form<div className="text-muted">Due Nov 13</div></div></div> : <p className="text-muted">No activity recorded in this demo.</p>}
-    </section>
+    <div ref={body} className="drawer-body">
+      <dl className="drawer-section drawer-fields grid grid-cols-2">
+        {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Unavailable'}</dd></div>)}
+      </dl>
+      <section className="drawer-section" id="drawer-full-details" hidden={!showDetails}>
+        <h3>Deal details</h3>
+        <dl className="drawer-fields grid grid-cols-2">
+          <div><dt>Stage</dt><dd>{deal?.stage}</dd></div>
+          <div><dt>Win probability</dt><dd>{stage ? `${stage.probability}%` : 'Unavailable'}</dd></div>
+          <div><dt>Priority</dt><dd>{deal?.priority ?? 'Unavailable'}</dd></div>
+          <div><dt>Submitted date</dt><dd>{deal?.date ?? 'Unavailable'}</dd></div>
+        </dl>
+      </section>
+      {!showDetails && <>
+        <section className="drawer-section">
+          <h3>Next step</h3>
+          {deal?.task ? <div className="drawer-next flex items-center">
+            <span className="drawer-calendar grid shrink-0 place-items-center"><Icon name="ce2eb" size={32} /></span>
+            <div><strong>{deal.task}</strong>{nextStepDetails && <p>{nextStepDetails}</p>}</div>
+          </div> : <p className="text-muted">No next step added.</p>}
+        </section>
+        <section className="drawer-section">
+          <h3>Activity</h3>
+          {deal?.task || activity.length ? <ul className="drawer-activity">
+            {deal?.task && <DrawerActivityItem title={`Next: ${deal.task}`} detail={dueLabel} current />}
+            {activity.map((entry, index) => <DrawerActivityItem key={`${entry.title}-${index}`} {...entry} />)}
+          </ul> : <p className="text-muted">No activity recorded yet.</p>}
+        </section>
+      </>}
+    </div>
+    <footer className="drawer-actions">
+      {deal && nextStage && <PrimaryButton onClick={() => {
+        onMove(deal, nextStage)
+        if (nextStage === 'Won') detailsButton.current?.focus()
+      }}>Move to {nextStage}</PrimaryButton>}
+      <button ref={detailsButton} type="button" className="drawer-secondary" aria-expanded={showDetails} aria-controls="drawer-full-details" onClick={() => {
+        setShowDetails(value => !value)
+        body.current?.scrollTo({ top: 0 })
+      }}>{showDetails ? 'Back to overview' : 'Deal details'}</button>
+    </footer>
   </dialog>
 }

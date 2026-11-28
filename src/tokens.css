@@ -14,10 +14,14 @@
   --color-surface-subtle: #f5f5f5;
   --color-border: #e5e5e5;
   --color-border-subtle: #f5f5f5;
+  --color-border-faint: #eef1f5;
 
   --color-brand: #3b82f6;
   --color-brand-surface: #dbeafe;
   --color-brand-border: #bfdbfe;
+  --color-brand-action: #1e6bf0;
+  --color-secondary-action-border: #dce2ea;
+  --color-secondary-action-text: #1e293b;
   --color-on-brand: #fff;
   --color-info: #2563eb;
   --color-info-surface: #eff6ff;
@@ -35,4 +39,5 @@
 
   --radius-panel: 10px;
   --radius-dashboard-panel: 8px;
+  --radius-drawer-action: 10px;
 }
