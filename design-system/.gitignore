@@ -1,0 +1,6 @@
+dist/
+node_modules/
+.vercel/
+.env*
+*.b64
+/Open Travel CRM Design System.html
