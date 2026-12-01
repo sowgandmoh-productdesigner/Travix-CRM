@@ -199,6 +199,7 @@ summary::-webkit-details-marker { display: none; }
 .shell[data-view=pipeline] {
   /* Light-mode values from the released component variants. */
   --pipeline-state-pressed: #d4d4d4;
+  --pipeline-card-border-hover: #d4d4d4;
   --pipeline-primary-pressed: #1d4ed8;
   --pipeline-text-hover: #262626;
   --pipeline-text-tertiary: #a3a3a3;
@@ -239,21 +240,16 @@ summary::-webkit-details-marker { display: none; }
 .pipeline-tab-icon { width: 16px; height: 16px; background: currentColor; mask-size: contain; mask-repeat: no-repeat; }
 .pipeline-segment button[aria-pressed=true] .pipeline-tab-icon { background: #000; }
 .pipeline-selects { margin-left: auto; min-width: 0; max-width: 100%; }
-.pipeline-select { position: relative; display: flex; align-items: center; height: 40px; max-width: 100%; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-panel); background: var(--color-surface); }
-.pipeline-travel-type { width: 198px; }
-.pipeline-sort { width: 190px; }
-.pipeline-select select { flex: 1; width: 100%; min-width: 0; height: 100%; padding-inline: 12px 32px; appearance: none; border-radius: var(--radius-panel); font-size: 12px; line-height: 16px; cursor: pointer; }
-.pipeline-select:has(select:hover) { background: var(--color-border); border-color: var(--color-border); }
-.pipeline-select:has(select:focus-visible) { background: var(--color-surface-subtle); border-color: var(--color-brand); }
+.pipeline-select { position: relative; display: flex; align-items: center; width: 198px; height: 40px; max-width: 100%; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-panel); background: var(--color-surface); }
+.pipeline-select select { flex: 1; width: 100%; min-width: 0; height: 100%; padding-inline: 40px 32px; appearance: none; border-radius: var(--radius-panel); font-size: 12px; line-height: 16px; cursor: pointer; }
+.pipeline-select:has(select:hover, .pipeline-scope summary:hover) { background: var(--color-border); border-color: var(--color-border); }
+.pipeline-select:has(select:focus-visible, .pipeline-scope summary:focus-visible) { background: var(--color-surface-subtle); border-color: var(--color-brand); }
 .pipeline-select select:focus-visible { outline: none; }
-.pipeline-filter-icon { position: absolute; inset-inline-start: 12px; pointer-events: none; }
-.pipeline-travel-type select { padding-inline-start: 40px; }
-.pipeline-sort select { padding-inline-start: 4px; }
+.pipeline-filter-icon { position: absolute; inset-inline: 12px; height: 20px; pointer-events: none; }
 .pipeline-select > img { position: absolute; inset-inline-end: 12px; pointer-events: none; }
-.pipeline-scope { margin-inline-start: 12px; }
-.pipeline-scope summary { width: 28px; height: 28px; border-radius: 4px; }
-.pipeline-sort[data-filtered=true] summary { background: var(--color-brand-surface); }
-.pipeline-scope-menu { position: absolute; inset: calc(100% + 8px) 0 auto auto; z-index: 3; display: grid; width: max-content; padding: 4px; }
+.pipeline-scope summary { width: 28px; height: 28px; margin: -4px; background: transparent; border-radius: 4px; pointer-events: auto; }
+.pipeline-scope-icon[data-filtered=true] { background: var(--color-brand-surface); border-radius: 4px; }
+.pipeline-scope-menu { position: absolute; inset: calc(100% + 18px) -12px auto auto; z-index: 3; display: grid; width: max-content; padding: 4px; pointer-events: auto; }
 .pipeline-scope-menu button { padding: 6px 12px; text-align: left; border-radius: 4px; }
 .pipeline-scope-menu button:is(:hover, [aria-pressed=true]) { background: var(--color-info-surface); }
 .pipeline-board-scroll { overflow-x: auto; min-width: 0; margin-top: -4px; padding-bottom: 8px; scroll-snap-type: x proximity; }
@@ -266,6 +262,7 @@ summary::-webkit-details-marker { display: none; }
 .stage-add { width: 20px; height: 24px; border-radius: 4px; }
 .stage-add:hover { background: var(--color-surface-subtle); }
 .pipeline-deal { display: flex; flex-direction: column; gap: 8px; width: 100%; min-height: 216px; padding: 12px 8px; box-shadow: none; text-align: left; overflow-wrap: anywhere; }
+.pipeline-deal:hover { border-color: var(--pipeline-card-border-hover); }
 .pipeline-deal + .pipeline-deal { margin-top: 4px; }
 .pipeline-deal-name { font-size: 16px; line-height: 24px; }
 .pipeline-tag, .pipeline-priority { padding-inline: 8px; border-radius: var(--radius-panel); color: var(--color-ink-secondary); background: var(--color-surface-subtle); font-size: 10px; line-height: 20px; }

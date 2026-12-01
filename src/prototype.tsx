@@ -10,6 +10,20 @@ const pipelineViews = [['Board', 'pipeline-board'], ['List', '23faa']] as const
 
 export type PipelinePreferences = { view: 'Board' | 'List'; scope: string; travelType: string; sort: string }
 
+function PipelineSelect({ label, value, onChange, leadingControl, children }: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  leadingControl?: ReactNode
+  children: ReactNode
+}) {
+  return <div className="pipeline-select">
+    <div className="pipeline-filter-icon">{leadingControl ?? <Icon name="pipeline-filter" size={20} />}</div>
+    <select aria-label={label} value={value} onChange={event => onChange(event.target.value)}>{children}</select>
+    <Icon name="pipeline-angle-down" size={20} />
+  </div>
+}
+
 function PipelineDealCard({ deal, onDetails }: { deal: Deal; onDetails: (deal: Deal) => void }) {
   return <button type="button" className="surface pipeline-deal" onClick={() => onDetails(deal)} aria-label={`View details for ${deal.company}`}>
     <span className="pipeline-deal-tags flex justify-between">
@@ -93,15 +107,11 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
         </button>)}
       </div>
       <div className="pipeline-selects flex flex-wrap gap-3">
-        <div className="pipeline-select pipeline-travel-type">
-          <span className="pipeline-filter-icon"><Icon name="pipeline-filter" size={20} /></span>
-          <select aria-label="Travel type" value={travelType} onChange={event => onPreferencesChange({ ...preferences, travelType: event.target.value })}>
-            {['All', ...travelTypes].map(type => <option key={type} value={type}>Travel type: {type}</option>)}
-          </select>
-          <Icon name="pipeline-angle-down" size={20} />
-        </div>
-        <div className="pipeline-select pipeline-sort" data-filtered={scope !== 'All deals'}>
-          <Disclosure className="pipeline-scope" label={scope === 'All deals' ? 'Filter deals' : `Filter deals, ${scope} selected`} summary={<Icon name="pipeline-filter" size={28} />}>
+        <PipelineSelect label="Travel type" value={travelType} onChange={value => onPreferencesChange({ ...preferences, travelType: value })}>
+          {['All', ...travelTypes].map(type => <option key={type} value={type}>Travel type: {type}</option>)}
+        </PipelineSelect>
+        <PipelineSelect label="Sort deals" value={sort} onChange={value => onPreferencesChange({ ...preferences, sort: value })} leadingControl={
+          <Disclosure className="pipeline-scope" label={scope === 'All deals' ? 'Filter deals' : `Filter deals, ${scope} selected`} summary={<span className="pipeline-scope-icon" data-filtered={scope !== 'All deals'}><Icon name="pipeline-filter" size={20} /></span>}>
             <div className="pipeline-scope-menu surface" role="group" aria-label="Deal scope">
               {dealScopes.map(label => <button key={label} type="button" aria-pressed={scope === label} onClick={event => {
                 onPreferencesChange({ ...preferences, scope: label })
@@ -113,11 +123,10 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
               }}>{label}</button>)}
             </div>
           </Disclosure>
-          <select aria-label="Sort deals" value={sort} onChange={event => onPreferencesChange({ ...preferences, sort: event.target.value })}>
-            <option value="Deal value">Sort: Deal value</option><option value="Company">Sort: Company</option>
-          </select>
-          <Icon name="pipeline-angle-down" size={20} />
-        </div>
+        }>
+          <option value="Deal value">Sort: Deal value</option>
+          <option value="Company">Sort: Company</option>
+        </PipelineSelect>
       </div>
     </div>
     {view === 'List' ? <div className="surface min-w-0 p-4"><DealTable label="Pipeline deals" columns={columns} rows={rows} minWidth={650} /></div> : <>
