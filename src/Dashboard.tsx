@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Badge, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
 import { deals, type DashboardDeal, type Deal } from './data'
-import { DealPanel, SalesPipeline } from './prototype'
+import { DealPanel, SalesPipeline, type PipelinePreferences } from './prototype'
 import { boardDeals, type PipelineStage } from './prototype-data'
 
 type DealProgress = Pick<Deal, 'stage' | 'activity'>
 
 export function Dashboard() {
-  const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 760px)').matches)
+  const [pipelineSidebarOverride, setPipelineSidebarOverride] = useState<boolean>()
+  const [pipelinePreferences, setPipelinePreferences] = useState<PipelinePreferences>({ view: 'Board', scope: 'All deals', travelType: 'All', sort: 'Deal value' })
   const [dashboardSidebarOverride, setDashboardSidebarOverride] = useState<boolean>()
   const [compactDashboard, setCompactDashboard] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
   const [query, setQuery] = useState('')
@@ -19,23 +20,26 @@ export function Dashboard() {
   const [createStage, setCreateStage] = useState('New Inquiry')
   const [formError, setFormError] = useState('')
   const details = useRef<HTMLDialogElement>(null)
+  const detailTrigger = useRef<HTMLElement>(null)
+  const pipelineBoardPosition = useRef(0)
   const create = useRef<HTMLDialogElement>(null)
   const placeholder = useRef<HTMLDialogElement>(null)
   const isPipeline = destination === 'sales-pipeline'
-  const sidebarCollapsed = isPipeline ? collapsed : dashboardSidebarOverride ?? compactDashboard
+  const sidebarCollapsed = (isPipeline ? pipelineSidebarOverride : dashboardSidebarOverride) ?? compactDashboard
 
   useEffect(() => {
     const viewport = window.matchMedia('(max-width: 1100px)')
     function updateSidebar(event: MediaQueryListEvent) {
       setCompactDashboard(event.matches)
       setDashboardSidebarOverride(undefined)
+      setPipelineSidebarOverride(undefined)
     }
     viewport.addEventListener('change', updateSidebar)
     return () => viewport.removeEventListener('change', updateSidebar)
   }, [])
 
   function toggleSidebar() {
-    if (isPipeline) setCollapsed(!sidebarCollapsed)
+    if (isPipeline) setPipelineSidebarOverride(!sidebarCollapsed)
     else setDashboardSidebarOverride(!sidebarCollapsed)
   }
 
@@ -61,8 +65,17 @@ export function Dashboard() {
   }
 
   function openDetails(deal: Deal) {
+    detailTrigger.current = isPipeline && document.activeElement instanceof HTMLElement ? document.activeElement : null
     setSelectedDeal(deal)
     details.current?.showModal()
+  }
+
+  function restoreDetailFocus() {
+    const trigger = detailTrigger.current
+    detailTrigger.current = null
+    if (!isPipeline || !trigger) return
+    const destination = trigger.isConnected ? trigger : document.querySelector<HTMLElement>('#sales-pipeline [tabindex="0"]')
+    destination?.focus({ preventScroll: true })
   }
 
   function moveDeal(deal: Deal, stage: PipelineStage) {
@@ -144,7 +157,8 @@ export function Dashboard() {
     <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={destination} onUnavailable={openUnavailable} isPipeline={isPipeline} />
     <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} />
-      {isPipeline ? <SalesPipeline allDeals={[...boardDeals, ...added].map(withProgress)} matches={matches} onDetails={openDetails} onCreate={openCreate} /> : <>
+      {isPipeline ? <SalesPipeline allDeals={[...boardDeals, ...added].map(withProgress)} matches={matches} onDetails={openDetails} onCreate={openCreate}
+        preferences={pipelinePreferences} onPreferencesChange={setPipelinePreferences} boardPosition={pipelineBoardPosition} /> : <>
         <MetricCards created={added.length} />
         <Panel id="attention" title="Opportunities Requiring Attention" icon="dashboard-attention">
           <DealTable label="Opportunities requiring attention" columns={attention} rows={rows} minWidth={825} />
@@ -165,7 +179,7 @@ export function Dashboard() {
         </div>
       </>}
     </main>
-    <DealPanel dialog={details} deal={selectedDeal && withProgress(selectedDeal)} onMove={moveDeal} />
+    <DealPanel dialog={details} deal={selectedDeal && withProgress(selectedDeal)} onMove={moveDeal} onDismiss={restoreDetailFocus} />
     <dialog ref={placeholder} className="surface modal" aria-labelledby="unavailable-title">
       <h2 id="unavailable-title">{unavailable}</h2>
       <p className="mb-4">This screen isn’t part of this prototype.</p>

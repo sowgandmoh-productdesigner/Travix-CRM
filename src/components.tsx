@@ -58,7 +58,7 @@ export function Header({ query, onSearch, onCreate, isPipeline }: { query: strin
   return <header className="page-header flex items-center justify-between gap-4">
     <div><h1>{isPipeline ? 'Sale Pipeline' : 'Sale Dashboard'}</h1><p>{isPipeline ? 'Track and manage your corporate travel opportunities' : 'Overview of your corporate travel sales activities'}</p></div>
     <div className="header-actions flex items-center gap-4">
-      <label className="search flex items-center gap-3"><Icon name="d2bf5" size={28} /><input type="search" aria-label="Search account, deals, or proposals" placeholder={isPipeline ? 'Search account, deals, or proposals' : 'Search accounts, deals, proposals'} value={query} onChange={event => onSearch(event.target.value)} /></label>
+      <label className="search flex items-center gap-3"><Icon name="d2bf5" size={28} /><input type="search" aria-label="Search account, deals, or proposals" placeholder="Search accounts, deals, proposals" value={query} onChange={event => onSearch(event.target.value)} /></label>
       <Disclosure className="notifications" label="Notifications" summary={<Icon name="c6ec2" size={20} />}>
         <p>No new notifications.</p>
       </Disclosure>
