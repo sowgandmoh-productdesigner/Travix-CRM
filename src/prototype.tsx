@@ -88,7 +88,9 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
     </section>
     <div className="pipeline-controls flex flex-wrap items-center gap-3" aria-label="Pipeline filters">
       <div className="pipeline-segment flex" role="group" aria-label="Pipeline view">
-        {pipelineViews.map(([label, icon]) => <button key={label} type="button" aria-pressed={view === label} onClick={() => onPreferencesChange({ ...preferences, view: label })}><Icon name={icon} size={20} />{label}</button>)}
+        {pipelineViews.map(([label, icon]) => <button key={label} type="button" aria-pressed={view === label} onClick={() => onPreferencesChange({ ...preferences, view: label })}>
+          <span className="pipeline-tab-icon" aria-hidden="true" style={{ maskImage: `url(/figma/${icon}.svg)` }} />{label}
+        </button>)}
       </div>
       <div className="pipeline-selects flex flex-wrap gap-3">
         <div className="pipeline-select pipeline-travel-type">
@@ -96,7 +98,7 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
           <select aria-label="Travel type" value={travelType} onChange={event => onPreferencesChange({ ...preferences, travelType: event.target.value })}>
             {['All', ...travelTypes].map(type => <option key={type} value={type}>Travel type: {type}</option>)}
           </select>
-          <Icon name="pipeline-angle-down" size={28} />
+          <Icon name="pipeline-angle-down" size={20} />
         </div>
         <div className="pipeline-select pipeline-sort" data-filtered={scope !== 'All deals'}>
           <Disclosure className="pipeline-scope" label={scope === 'All deals' ? 'Filter deals' : `Filter deals, ${scope} selected`} summary={<Icon name="pipeline-filter" size={28} />}>
@@ -114,7 +116,7 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
           <select aria-label="Sort deals" value={sort} onChange={event => onPreferencesChange({ ...preferences, sort: event.target.value })}>
             <option value="Deal value">Sort: Deal value</option><option value="Company">Sort: Company</option>
           </select>
-          <Icon name="pipeline-angle-down" size={28} />
+          <Icon name="pipeline-angle-down" size={20} />
         </div>
       </div>
     </div>
