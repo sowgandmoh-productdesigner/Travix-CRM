@@ -129,22 +129,26 @@ export function DealTable<Row extends Deal>({ label, columns, rows, minWidth }: 
   </div>
 }
 
-const donutSegments = [
-  { name: 'lost', top: '67.82%', left: '68.62%' },
-  { name: 'won', top: 0, left: '50.97%' },
-  { name: 'in-progress', top: 0, left: '1.11%' },
-  { name: 'review', top: '41.26%', left: 0 },
-  { name: 'pending', top: '84.62%', left: '43.27%' },
-]
+// Match the four existing Figma legend swatches.
+const pipelineSwatches = { '5a61a': '#94E99A', ab87d: '#0048D2', f295b: '#FFE15B', '34c34': '#C16BFF' }
+
+const donutSegments = pipeline.map(([, percentage, icon], index) => ({
+  icon,
+  percentage,
+  offset: pipeline.slice(0, index).reduce((total, [, value]) => total + value, 0),
+}))
 
 export function PipelineChart() {
   return <figure className="pipeline-chart" aria-label="Travel pipeline by status">
     <div className="donut">
-      <img src="/figma/dashboard-donut-base.svg" width="162" height="162" alt="" />
-      <div className="donut-segments" aria-hidden="true">
-        {donutSegments.map(({ name, top, left }) => <img key={name} src={`/figma/dashboard-donut-${name}.svg`} style={{ top, left }} alt="" />)}
-      </div>
-      <strong>4</strong><span>Total<br />Requests</span>
+      <svg viewBox="0 0 162 162" aria-hidden="true">
+        <g fill="none" strokeWidth="18" transform="rotate(-90 81 81)">
+          {donutSegments.map(({ icon, percentage, offset }) => <circle key={icon} cx="81" cy="81" r="72"
+            pathLength="100" stroke={pipelineSwatches[icon]} strokeDasharray={`${percentage - 0.4} ${100 - percentage + 0.4}`}
+            strokeDashoffset={-offset} />)}
+        </g>
+      </svg>
+      <div className="donut-label"><strong>4</strong><span>Total<br />Requests</span></div>
     </div>
     <ul className="legend">
       {pipeline.map(([label, percentage, icon]) => <li key={label} className="flex items-center justify-between gap-1">
