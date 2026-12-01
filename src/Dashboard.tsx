@@ -8,6 +8,8 @@ type DealProgress = Pick<Deal, 'stage' | 'activity'>
 
 export function Dashboard() {
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 760px)').matches)
+  const [dashboardSidebarOverride, setDashboardSidebarOverride] = useState<boolean>()
+  const [compactDashboard, setCompactDashboard] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
   const [query, setQuery] = useState('')
   const [added, setAdded] = useState<DashboardDeal[]>([])
   const [selectedDeal, setSelectedDeal] = useState<Deal>()
@@ -20,6 +22,22 @@ export function Dashboard() {
   const create = useRef<HTMLDialogElement>(null)
   const placeholder = useRef<HTMLDialogElement>(null)
   const isPipeline = destination === 'sales-pipeline'
+  const sidebarCollapsed = isPipeline ? collapsed : dashboardSidebarOverride ?? compactDashboard
+
+  useEffect(() => {
+    const viewport = window.matchMedia('(max-width: 1100px)')
+    function updateSidebar(event: MediaQueryListEvent) {
+      setCompactDashboard(event.matches)
+      setDashboardSidebarOverride(undefined)
+    }
+    viewport.addEventListener('change', updateSidebar)
+    return () => viewport.removeEventListener('change', updateSidebar)
+  }, [])
+
+  function toggleSidebar() {
+    if (isPipeline) setCollapsed(!sidebarCollapsed)
+    else setDashboardSidebarOverride(!sidebarCollapsed)
+  }
 
   useEffect(() => {
     function syncLocation() {
@@ -75,34 +93,34 @@ export function Dashboard() {
 
   const action = (deal: Deal, label: string) => <button className="details-link" onClick={() => openDetails(boardDeals.find(item => item.id === deal.id) ?? deal)}>{label}</button>
   const attention: Column<DashboardDeal>[] = [
-    { label: 'Company', width: 21.8, cell: company },
-    { label: 'Request/ Proposal Name', width: 21.8, cell: deal => deal.opportunity },
+    { label: 'Company', width: 23, cell: company },
+    { label: 'Request/ Proposal Name', width: 26, cell: deal => deal.opportunity },
     { label: 'Type', width: 12.7, cell: deal => <Badge label={deal.requestType} /> },
-    { label: 'Submitted date', width: 12, cell: date },
-    { label: 'Status', width: 14.9, cell: deal => <Badge label={deal.reviewStatus} /> },
-    { label: 'Action', width: 16.8, cell: deal => action(deal, 'Review') },
+    { label: 'Submitted date', width: 15, cell: date },
+    { label: 'Status', width: 12.3, cell: deal => <Badge label={deal.reviewStatus} /> },
+    { label: 'Action', width: 11, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
-    { label: 'Company', width: 25.9, cell: company },
-    { label: 'Destination', width: 21.2, cell: deal => deal.destination },
-    { label: 'Travel dates', width: 28.3, cell: deal => deal.travel },
-    { label: 'Status', width: 24.6, cell: deal => <Badge label={deal.followUpStatus} /> },
+    { label: 'Company', width: 27, cell: company },
+    { label: 'Destination', width: 22, cell: deal => deal.destination },
+    { label: 'Travel dates', width: 29, cell: deal => deal.travel },
+    { label: 'Status', width: 22, cell: deal => <Badge label={deal.followUpStatus} /> },
   ]
   const taskOverview: Column<DashboardDeal>[] = [
-    { label: 'Task Name', width: 22.6, cell: deal => deal.task },
-    { label: 'Company', width: 22.6, cell: company },
-    { label: 'Due date', width: 19.9, cell: date },
-    { label: 'Priority', width: 11.3, cell: deal => <Badge label={deal.taskPriority} /> },
-    { label: 'Status', width: 23.6, cell: deal => <Badge label={deal.reviewStatus} /> },
+    { label: 'Task Name', width: 23, cell: deal => deal.task },
+    { label: 'Company', width: 23, cell: company },
+    { label: 'Due date', width: 20, cell: date },
+    { label: 'Priority', width: 14, cell: deal => <Badge label={deal.taskPriority} /> },
+    { label: 'Status', width: 20, cell: deal => <Badge label={deal.reviewStatus} /> },
   ]
   const dealOverview: Column<DashboardDeal>[] = [
     { label: 'Company', width: 21, cell: company },
-    { label: 'Opportunity', width: 18.5, cell: deal => deal.opportunity },
+    { label: 'Opportunity', width: 21.4, cell: deal => deal.opportunity },
     { label: 'Deal value', width: 9.9, cell: deal => deal.value },
     { label: 'Travellers', width: 11.1, cell: deal => deal.travellers },
-    { label: 'Priority', width: 8.6, cell: deal => <Badge label={deal.priority} /> },
-    { label: 'Due date', width: 13, cell: date },
-    { label: 'Action', width: 17.9, cell: deal => action(deal, 'View deal') },
+    { label: 'Priority', width: 10.6, cell: deal => <Badge label={deal.priority} /> },
+    { label: 'Due date', width: 14, cell: date },
+    { label: 'Action', width: 12, cell: deal => action(deal, 'View deal') },
   ]
 
   function addOpportunity(event: FormEvent<HTMLFormElement>) {
@@ -122,8 +140,8 @@ export function Dashboard() {
     create.current?.close()
   }
 
-  return <div className="shell" data-collapsed={collapsed} data-view={isPipeline ? 'pipeline' : 'dashboard'}>
-    <Sidebar collapsed={collapsed} toggle={() => setCollapsed(value => !value)} current={destination} onUnavailable={openUnavailable} isPipeline={isPipeline} />
+  return <div className="shell" data-collapsed={sidebarCollapsed} data-view={isPipeline ? 'pipeline' : 'dashboard'}>
+    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={destination} onUnavailable={openUnavailable} isPipeline={isPipeline} />
     <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} />
       {isPipeline ? <SalesPipeline allDeals={[...boardDeals, ...added].map(withProgress)} matches={matches} onDetails={openDetails} onCreate={openCreate} /> : <>
@@ -133,7 +151,7 @@ export function Dashboard() {
         </Panel>
         <div className="middle-row grid">
           <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-tasks">
-            <DealTable label="Upcoming follow-ups" columns={followUps} rows={taskRows} minWidth={420} />
+            <DealTable label="Upcoming follow-ups" columns={followUps} rows={taskRows} minWidth={416} />
           </Panel>
           <Panel id="task-overview" title="Deal Overview" icon="dashboard-calendar">
             <DealTable label="Tasks by deal" columns={taskOverview} rows={taskRows} minWidth={560} />
