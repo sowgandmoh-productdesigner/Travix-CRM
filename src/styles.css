@@ -2,6 +2,8 @@
 
 @import "./tokens.css";
 
+@source not "../design-system";
+
 :root { color: var(--color-ink); background: var(--color-canvas); font: var(--text-body)/var(--text-body--line-height) var(--font-sans); }
 button, summary { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
