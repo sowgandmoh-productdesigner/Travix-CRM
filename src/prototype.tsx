@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type Ref, type RefObject, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref, type RefObject, type CSSProperties, type ReactNode } from 'react'
 import { DealTable, Disclosure, Icon, MetricCards, PrimaryButton, type Column } from './components'
 import type { Deal, DealActivity } from './data'
 import { owners, stages, type PipelineStage } from './prototype-data'
@@ -10,17 +10,77 @@ const pipelineViews = [['Board', 'pipeline-board'], ['List', '23faa']] as const
 
 export type PipelinePreferences = { view: 'Board' | 'List'; scope: string; travelType: string; sort: string }
 
-function PipelineSelect({ label, value, onChange, leadingControl, children }: {
+function PipelineSelect({ label, value, onChange, leadingControl, options }: {
   label: string
   value: string
   onChange: (value: string) => void
   leadingControl?: ReactNode
-  children: ReactNode
+  options: readonly string[]
 }) {
+  const listId = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState<number>()
+  const selected = Math.max(0, options.indexOf(value))
+  const optionId = (index: number) => `${listId}-${index}`
+
+  useEffect(() => {
+    if (!open) return
+    function dismiss(event: PointerEvent) {
+      const target = event.target
+      if (target instanceof Node && !trigger.current?.contains(target) && !list.current?.contains(target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [open])
+
+  function choose(index: number) {
+    onChange(options[index])
+    setOpen(false)
+    trigger.current?.focus()
+  }
+
+  function handleKey(event: KeyboardEvent<HTMLButtonElement>) {
+    const key = event.key
+    if (key === 'Tab') return
+    if (key === 'Escape' && open) {
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+    } else if (key === 'Enter' || key === ' ') {
+      event.preventDefault()
+      if (open) choose(active ?? selected)
+      else {
+        setActive(selected)
+        setOpen(true)
+      }
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+      event.preventDefault()
+      const current = active ?? selected
+      const next = key === 'Home' ? 0 : key === 'End' ? options.length - 1
+        : open ? Math.max(0, Math.min(options.length - 1, current + (key === 'ArrowDown' ? 1 : -1))) : selected
+      setActive(next)
+      setOpen(true)
+    } else if (open && key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      const next = options.findIndex(option => option.toLowerCase().startsWith(key.toLowerCase()))
+      if (next >= 0) setActive(next)
+    }
+  }
+
   return <div className="pipeline-select">
+    <button ref={trigger} className="pipeline-select-trigger" type="button" role="combobox"
+      aria-label={label} aria-describedby={`${listId}-value`} aria-expanded={open} aria-controls={listId}
+      aria-activedescendant={open ? optionId(active ?? selected) : undefined}
+      onClick={() => { setActive(undefined); setOpen(!open) }} onKeyDown={handleKey} onBlur={() => setOpen(false)}>
+      <span id={`${listId}-value`}>{label}: {value}</span>
+      <Icon name="pipeline-angle-down" size={20} />
+    </button>
     <div className="pipeline-filter-icon">{leadingControl ?? <Icon name="pipeline-filter" size={20} />}</div>
-    <select aria-label={label} value={value} onChange={event => onChange(event.target.value)}>{children}</select>
-    <Icon name="pipeline-angle-down" size={20} />
+    <div ref={list} id={listId} role="listbox" aria-label={label} className="pipeline-option-list" hidden={!open}>
+      {options.map((option, index) => <div key={option} id={optionId(index)} role="option" aria-selected={value === option}
+        data-active={active === index} onMouseDown={event => event.preventDefault()} onClick={() => choose(index)}>{option}</div>)}
+    </div>
   </div>
 }
 
@@ -107,10 +167,8 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
         </button>)}
       </div>
       <div className="pipeline-selects flex flex-wrap gap-3">
-        <PipelineSelect label="Travel type" value={travelType} onChange={value => onPreferencesChange({ ...preferences, travelType: value })}>
-          {['All', ...travelTypes].map(type => <option key={type} value={type}>Travel type: {type}</option>)}
-        </PipelineSelect>
-        <PipelineSelect label="Sort deals" value={sort} onChange={value => onPreferencesChange({ ...preferences, sort: value })} leadingControl={
+        <PipelineSelect label="Travel type" value={travelType} options={['All', ...travelTypes]} onChange={value => onPreferencesChange({ ...preferences, travelType: value })} />
+        <PipelineSelect label="Sort" value={sort} options={['Deal value', 'Company']} onChange={value => onPreferencesChange({ ...preferences, sort: value })} leadingControl={
           <Disclosure className="pipeline-scope" label={scope === 'All deals' ? 'Filter deals' : `Filter deals, ${scope} selected`} summary={<span className="pipeline-scope-icon" data-filtered={scope !== 'All deals'}><Icon name="pipeline-filter" size={20} /></span>}>
             <div className="pipeline-scope-menu surface" role="group" aria-label="Deal scope">
               {dealScopes.map(label => <button key={label} type="button" aria-pressed={scope === label} onClick={event => {
@@ -123,10 +181,7 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
               }}>{label}</button>)}
             </div>
           </Disclosure>
-        }>
-          <option value="Deal value">Sort: Deal value</option>
-          <option value="Company">Sort: Company</option>
-        </PipelineSelect>
+        } />
       </div>
     </div>
     {view === 'List' ? <div className="surface min-w-0 p-4"><DealTable label="Pipeline deals" columns={columns} rows={rows} minWidth={650} /></div> : <>
