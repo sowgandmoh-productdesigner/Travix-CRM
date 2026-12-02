@@ -213,6 +213,12 @@ summary::-webkit-details-marker { display: none; }
   color: var(--color-ink);
 }
 #sales-pipeline .search:focus-within { border-color: var(--color-info); outline: none; }
+#sales-pipeline .search { width: 331px; }
+#sales-pipeline :is(.page-header, .metrics) { gap: 16px; }
+#sales-pipeline .page-header .primary { gap: 4px; }
+@container sales-pipeline (width >= 540px) {
+  #sales-pipeline .header-actions { gap: 16px; }
+}
 .pipeline-search-icon { flex: none; width: 28px; height: 28px; background: var(--pipeline-text-tertiary); mask: url(/figma/d2bf5.svg) center / contain no-repeat; }
 #sales-pipeline .search:focus-within .pipeline-search-icon { background: var(--color-brand); }
 #sales-pipeline .page-header .primary { font-size: var(--text-body); line-height: 24px; }
@@ -257,7 +263,7 @@ summary::-webkit-details-marker { display: none; }
 .pipeline-scope-menu { position: absolute; inset: calc(100% + 18px) -12px auto auto; z-index: 3; display: grid; width: max-content; padding: 4px; pointer-events: auto; }
 .pipeline-scope-menu button { padding: 6px 12px; text-align: left; border-radius: 4px; }
 .pipeline-scope-menu button:is(:hover, [aria-pressed=true]) { background: var(--color-info-surface); }
-.pipeline-board-scroll { overflow-x: auto; min-width: 0; margin-top: -4px; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.pipeline-board-scroll { overflow-x: auto; min-width: 0; padding-bottom: 8px; scroll-snap-type: x proximity; }
 .pipeline-board { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 32px) / 3); align-items: start; gap: 16px; }
 .pipeline-stage { display: grid; gap: 8px; min-width: 0; padding: 12px; border-radius: 16px; background: var(--color-surface); scroll-snap-align: start; }
 .pipeline-stage header { position: relative; display: grid; gap: 8px; padding-bottom: 12px; }
