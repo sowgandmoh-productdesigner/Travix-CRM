@@ -9,8 +9,8 @@
 
 .deal-overview-page .surface { box-shadow: none; }
 .deal-overview-page .page-header { min-height: 62px; flex-flow: row wrap; }
-.deal-overview-page .header-actions { flex: none; width: max-content; max-width: 100%; flex-wrap: wrap; gap: 16px; }
-.deal-overview-page .search { height: 40px; width: min(331px, 100%); padding-right: 12px; border-color: color-mix(in srgb, var(--color-ink-secondary) 40%, transparent); }
+.deal-overview-page .header-actions { flex: none; width: min(574px, 100%); flex-wrap: wrap; gap: 16px; }
+.deal-overview-page .search { height: 40px; width: min(331px, 100%); padding-inline: 11px; border-color: color-mix(in srgb, var(--color-ink-secondary) 40%, transparent); }
 .deal-overview-page .notifications summary { width: 44px; height: 44px; }
 .deal-overview-page .page-header .primary { min-width: 167px; gap: 4px; font-size: var(--text-body); line-height: 24px; }
 .deal-overview-page h1:focus { outline: none; }
