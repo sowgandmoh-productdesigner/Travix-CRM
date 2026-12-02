@@ -87,7 +87,7 @@ function OverviewContent({ deal }: { deal: Deal }) {
           </div>
         </OverviewCard>
         <OverviewCard id="deal-overview-next" title="Next Step" icon="next-step" action={due && deal.task ? <span className="badge" data-tone="info">{due}</span> : undefined}>
-          <p className="text-muted">{deal.task ?? 'No next step added.'}</p>
+          <p className="text-muted deal-overview-next-task">{deal.task ?? 'No next step added.'}</p>
         </OverviewCard>
         <OverviewCard id="deal-overview-tasks" title="Tasks & Activities" icon="tasks" action={<InactiveIcon label="Add task" icon="add-task" />}>
           {!activity.length && !deal.task ? <p className="text-muted">No tasks or activity recorded yet.</p> : <ul className="deal-overview-activity">
