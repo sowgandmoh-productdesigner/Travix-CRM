@@ -5,8 +5,9 @@
 }
 
 .deal-overview-page .surface { box-shadow: none; }
-.deal-overview-page .page-header { min-height: 58px; flex-flow: row wrap; }
+.deal-overview-page .page-header { min-height: 68px; flex-flow: row wrap; }
 .deal-overview-page .header-actions { max-width: 100%; flex-wrap: wrap; }
+.deal-overview-page .search { height: 40px; width: min(331px, 100%); border-color: color-mix(in srgb, var(--color-ink-secondary) 40%, transparent); }
 .deal-overview-page .page-header .primary { font-size: var(--text-body); line-height: 24px; }
 .deal-overview-page h1:focus { outline: none; }
 .deal-overview-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; color: var(--color-muted); font-size: 12px; line-height: 16px; }
