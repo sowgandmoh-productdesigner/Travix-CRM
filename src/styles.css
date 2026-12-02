@@ -285,39 +285,48 @@ summary::-webkit-details-marker { display: none; }
 .pipeline-next { border-top: 1px solid var(--color-surface-subtle); padding-top: 8px; }
 .owner-avatar { display: grid; place-items: center; flex: none; border-radius: 50%; width: 40px; height: 40px; background: var(--color-surface-subtle); }
 
-.deal-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(440px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; overflow: hidden; background: var(--color-surface); box-shadow: -4px 0 20px #0002; overflow-wrap: anywhere; }
+.deal-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; padding: 12px; width: min(440px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; overflow: hidden; background: var(--color-surface); overflow-wrap: anywhere; }
 .deal-drawer[open] { display: flex; flex-direction: column; }
-.deal-drawer::backdrop { background: #17171755; }
+.deal-drawer::backdrop { background: rgb(180 180 180 / 40%); }
 .drawer-header, .drawer-actions { flex: none; }
-.drawer-header { gap: 16px; }
-.drawer-body { flex: 1; min-height: 0; overflow-y: auto; }
-.drawer-section { padding: 24px; box-shadow: inset 0 -1px var(--color-border); }
-.drawer-body > .drawer-section:last-child { box-shadow: none; }
-.drawer-stage { display: flex; align-items: center; gap: 4px; width: fit-content; height: 32px; padding: 4px 12px; background: var(--color-brand-surface); border-radius: 999px; font-weight: 500; }
-.drawer-close { width: 32px; height: 32px; }
-.drawer-section h2 { margin: 12px 0 4px; font-size: 24px; line-height: 32px; font-weight: 700; }
-.drawer-section h3 { margin-bottom: 12px; font-size: 16px; line-height: 24px; font-weight: 700; }
-.drawer-fields { gap: 16px; }
+.drawer-header { padding-bottom: 8px; box-shadow: inset 0 -1px var(--color-border); }
+.drawer-header-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.drawer-stage { border-radius: 12px; }
+.drawer-close { width: 20px; height: 20px; }
+.drawer-header h2 { margin-block: 12px 8px; font-size: 24px; line-height: 32px; font-weight: 700; }
+.drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.drawer-facts, .drawer-next-section, .drawer-extra { padding: 16px; }
+.drawer-facts { border-bottom: 1px solid var(--color-border); }
+.drawer-body h3 { font-weight: 700; }
+.drawer-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .drawer-fields dt { color: var(--color-muted); font-size: 12px; line-height: 16px; }
-.drawer-fields dd { margin-top: 4px; font-weight: 700; }
-.drawer-fields > div:nth-child(-n+2) dd { font-size: 18px; line-height: 24px; }
+.drawer-fields dd { margin-top: 4px; font-size: 16px; line-height: 24px; }
+.drawer-facts > div:nth-child(4) dd { font-size: 12px; line-height: 16px; }
 .drawer-contact-role { display: block; margin-top: 4px; color: var(--color-muted); font-size: 12px; line-height: 16px; font-weight: 400; }
-.drawer-owner { gap: 8px; }
-.drawer-fields .owner-avatar { font-weight: 400; }
-.drawer-next { gap: 12px; padding: 14px; border: 1px solid var(--color-brand-border); background: var(--color-brand-surface); border-radius: var(--radius-panel); }
-.drawer-next strong { font-weight: 600; }
-.drawer-next p { color: var(--color-muted); font-size: 12px; line-height: 16px; }
-.drawer-calendar { width: 36px; height: 36px; background: var(--color-surface); border-radius: var(--radius-drawer-action); }
+.drawer-owner { gap: 8px; font: 700 var(--text-body)/var(--text-body--line-height) var(--font-sans); }
+.drawer-owner .owner-avatar { font-weight: 400; }
+.drawer-next-section h3 { margin-bottom: 8px; }
+.drawer-next { display: grid; gap: 4px; padding: 8px; background: var(--color-info-surface); border-radius: var(--radius-panel); color: var(--color-info); }
+.drawer-next-stage { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height: 24px; }
+.drawer-next p { color: #6588fa; }
+.drawer-activity-section { padding: 24px; }
+.drawer-activity-section h3, .drawer-extra h3 { margin-bottom: 12px; font-size: 16px; line-height: 24px; }
 .drawer-activity { display: grid; gap: 12px; }
 .drawer-activity-item { gap: 16px; min-height: 52px; }
 .drawer-activity-item strong { font-size: 16px; line-height: 24px; }
 .drawer-activity-item p { margin-top: 2px; }
-.drawer-actions { display: flex; gap: 10px; padding: 16px 24px 24px; border-top: 1px solid var(--color-border-faint); background: var(--color-surface); }
-.drawer-actions button { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border-radius: var(--radius-drawer-action); font-size: 14px; font-weight: 600; }
-.drawer-actions .primary { background: var(--color-brand-action); }
+.drawer-actions { display: flex; gap: 45px; background: var(--color-surface); }
+.drawer-actions button { flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: var(--radius-panel); font-size: var(--text-body); font-weight: 500; line-height: 24px; }
 .drawer-actions .primary:hover { background: var(--color-info); }
-.drawer-secondary { border: 1px solid var(--color-secondary-action-border); color: var(--color-secondary-action-text); }
-.drawer-secondary:hover { background: var(--color-surface-subtle); }
+.drawer-actions .primary:focus-visible { background: var(--color-brand); }
+.drawer-actions .primary:enabled:active { background: #1d4ed8; }
+.drawer-actions .primary:disabled { background: var(--color-brand-surface); }
+.drawer-secondary { --drawer-action-border: var(--color-brand); box-shadow: inset 0 0 0 1px var(--drawer-action-border); color: var(--color-brand); }
+.drawer-secondary:hover { --drawer-action-border: var(--color-info); }
+.drawer-secondary:focus-visible { --drawer-action-border: var(--color-brand); }
+.drawer-secondary:enabled:active { --drawer-action-border: #1d4ed8; }
+.drawer-secondary:disabled { --drawer-action-border: var(--color-brand-surface); color: var(--color-brand-surface); }
+.drawer-actions button:focus-visible { outline: 1px solid var(--color-brand); outline-offset: 1px; }
 .modal[open] { max-height: calc(100dvh - 32px); overflow-y: auto; }
 
 @container sales-pipeline (width >= 1480px) {
