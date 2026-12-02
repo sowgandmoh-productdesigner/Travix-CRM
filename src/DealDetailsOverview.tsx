@@ -5,7 +5,7 @@ import { getDealDueDate, owners, stages } from './prototype-data'
 
 const tabs = ['Overview', 'Travel Requirements', 'Communication', 'Proposals', 'Activities', 'Documents']
 const unavailable = 'Unavailable'
-const displayStages = [...stages].reverse()
+const displayStages = ['Proposal', 'Negotiation', 'Won', 'New Inquiry', 'Qualified'] as const
 const taskTones: Record<DealTask['status'], string> = { Completed: 'success', 'In Progress': 'warning', 'To Do': 'info' }
 
 function TravelNotes({ title, items, empty }: { title: string; items?: readonly string[]; empty: string }) {
@@ -87,13 +87,15 @@ function OverviewContent({ deal }: { deal: Deal }) {
       </div>
       <div className="deal-overview-column">
         <OverviewCard id="deal-overview-stage" title="Deal Stage" icon="stages">
-          <ol className="deal-overview-stages" aria-label="Sales stages" dir="ltr">{displayStages.map(({ name }, displayIndex) => {
-            const index = stages.length - 1 - displayIndex
+          <ol className="deal-overview-stages" aria-label="Sales stages" dir="ltr">{displayStages.map((name, displayIndex) => {
+            const index = stages.findIndex(stage => stage.name === name)
             const current = index === currentIndex
             const complete = index < currentIndex && visited.has(name)
             const skipped = firstVisit >= 0 && index > firstVisit && index < currentIndex && !complete
             const status = current ? 'Current' : complete ? 'Completed' : skipped ? 'Skipped' : index < currentIndex ? 'No recorded visit' : 'Pending'
-            return <li key={name} aria-current={current ? 'step' : undefined} data-complete={complete} data-stage-status={status} title={status}>
+            const connectsNext = stages[index + 1]?.name === displayStages[displayIndex + 1]
+            return <li key={name} aria-current={current ? 'step' : undefined} data-complete={complete}
+              data-connects-next={connectsNext} data-stage-status={status} title={status}>
               <OverviewIcon name={current ? 'stage-current' : complete ? 'stage-complete' : 'stage-pending'} size={24} />
               <span>{name}<span className="sr-only"> ({status})</span></span>
             </li>
