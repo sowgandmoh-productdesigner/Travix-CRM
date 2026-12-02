@@ -34,7 +34,7 @@ function OverviewContent({ deal }: { deal: Deal }) {
   ] as const
   const travel = [
     ['Destination', deal.destination, 'destination'], ['Travel Dates', deal.travel, 'dates'],
-    ['Travelers', deal.travellers === undefined ? undefined : `${deal.travellers} people`, 'travellers'], ['Travel Type', deal.travelType, 'package'],
+    ['Travelers', deal.travellers === undefined ? undefined : `${deal.travellers} People`, 'travellers'], ['Travel Type', deal.travelType, 'package'],
   ] as const
   const activity = deal.activity ?? []
   const visited = new Set(activity.map(entry => entry.title))
