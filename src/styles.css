@@ -315,7 +315,7 @@ summary::-webkit-details-marker { display: none; }
 .drawer-activity-item { gap: 16px; min-height: 52px; }
 .drawer-activity-item strong { font-size: 16px; line-height: 24px; }
 .drawer-activity-item p { margin-top: 2px; }
-.drawer-actions { display: flex; gap: 45px; background: var(--color-surface); }
+.drawer-actions { display: flex; gap: 20px; background: var(--color-surface); }
 .drawer-actions button { flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: var(--radius-panel); font-size: var(--text-body); font-weight: 500; line-height: 24px; }
 .drawer-actions .primary:hover { background: var(--color-info); }
 .drawer-actions .primary:focus-visible { background: var(--color-brand); }
