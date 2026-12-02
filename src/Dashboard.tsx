@@ -4,6 +4,7 @@ import { deals, type DashboardDeal, type Deal } from './data'
 import { DealPanel, SalesPipeline, type PipelinePreferences } from './prototype'
 import { boardDeals, stageNextSteps, type PipelineStage } from './prototype-data'
 import { DealDetailsOverview } from './DealDetailsOverview'
+import { CreateProposal, type ProposalDraft } from './CreateProposal'
 
 type DealProgress = Pick<Deal, 'stage' | 'stageTrail' | 'activity' | 'task' | 'timing' | 'nextStepDue'>
 
@@ -14,6 +15,7 @@ export function Dashboard() {
   const [compactDashboard, setCompactDashboard] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
   const [query, setQuery] = useState('')
   const [added, setAdded] = useState<DashboardDeal[]>([])
+  const [proposalDrafts, setProposalDrafts] = useState<Record<string, Partial<ProposalDraft>>>({})
   const [selectedDeal, setSelectedDeal] = useState<Deal>()
   const [progressByDeal, setProgressByDeal] = useState<Record<string, DealProgress>>({})
   const [destination, setDestination] = useState(() => window.location.hash.slice(1) || 'dashboard')
@@ -30,7 +32,8 @@ export function Dashboard() {
   const placeholder = useRef<HTMLDialogElement>(null)
   const isPipeline = destination === 'sales-pipeline'
   const isDealDetails = destination.startsWith('deal-details/')
-  const usesPipelineSidebar = isPipeline || isDealDetails
+  const isCreateProposal = destination.startsWith('create-proposal/')
+  const usesPipelineSidebar = isPipeline || isDealDetails || isCreateProposal
   const sidebarCollapsed = (usesPipelineSidebar ? pipelineSidebarOverride : dashboardSidebarOverride) ?? compactDashboard
 
   useEffect(() => {
@@ -58,11 +61,11 @@ export function Dashboard() {
   }, [])
 
   useEffect(() => {
-    const fromDetails = previousDestination.current.startsWith('deal-details/')
+    const fromDetails = /^(deal-details|create-proposal)\//.test(previousDestination.current)
     previousDestination.current = destination
-    if (isDealDetails) {
+    if (isDealDetails || isCreateProposal) {
       window.scrollTo(0, 0)
-      document.querySelector<HTMLElement>('#deal-details h1')?.focus({ preventScroll: true })
+      document.querySelector<HTMLElement>(isCreateProposal ? '#create-proposal h1' : '#deal-details h1')?.focus({ preventScroll: true })
       return
     }
     if (fromDetails) {
@@ -72,7 +75,7 @@ export function Dashboard() {
       return () => window.cancelAnimationFrame(frame)
     }
     if (window.location.hash) document.getElementById(destination)?.scrollIntoView()
-  }, [destination, isDealDetails, isPipeline])
+  }, [destination, isDealDetails, isCreateProposal, isPipeline])
 
   useEffect(() => {
     if (!isPipeline) return
@@ -199,12 +202,17 @@ export function Dashboard() {
     create.current?.close()
   }
 
-  const detailId = isDealDetails ? destination.slice('deal-details/'.length) : undefined
+  const detailId = isDealDetails || isCreateProposal ? destination.slice(destination.indexOf('/') + 1) : undefined
   const detailDeal = detailId && [...boardDeals, ...added, ...deals].find(deal => encodeURIComponent(deal.id) === detailId)
 
   return <div className="shell" data-collapsed={sidebarCollapsed} data-view={usesPipelineSidebar ? 'pipeline' : 'dashboard'}>
-    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={isDealDetails ? 'sales-pipeline' : destination} onUnavailable={openUnavailable} isPipeline={usesPipelineSidebar} />
-    {isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline}
+    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={isDealDetails || isCreateProposal ? 'sales-pipeline' : destination} onUnavailable={openUnavailable} isPipeline={usesPipelineSidebar} />
+    {isCreateProposal ? <CreateProposal key={detailId} deal={detailDeal ? withProgress(detailDeal) : undefined}
+      draft={detailId ? proposalDrafts[detailId] : undefined}
+      onDraftChange={changes => {
+        if (detailId) setProposalDrafts(previous => ({ ...previous, [detailId]: { ...previous[detailId], ...changes } }))
+      }}
+      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline}
       query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} />
       {isPipeline ? <SalesPipeline allDeals={[...boardDeals, ...added].map(withProgress)} matches={matches} onDetails={openDetails} onCreate={openCreate}
