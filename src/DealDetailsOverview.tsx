@@ -1,0 +1,123 @@
+import type { MouseEventHandler, ReactNode } from 'react'
+import { Header, Icon, PrimaryButton } from './components'
+import type { Deal } from './data'
+import { owners, stages } from './prototype-data'
+
+const tabs = ['Overview', 'Travel Requirements', 'Communication', 'Proposals', 'Activities', 'Documents']
+const unavailable = 'Unavailable'
+
+function OverviewIcon({ name, size = 24 }: { name: string; size?: number }) {
+  return <Icon name={`deal-overview-${name}`} size={size} />
+}
+
+function InactiveIcon({ label, icon }: { label: string; icon: string }) {
+  return <button type="button" className="deal-overview-icon-button" aria-label={label} aria-disabled="true"><OverviewIcon name={icon} /></button>
+}
+
+function OverviewCard({ id, title, icon, action, children }: {
+  id: string; title: string; icon: string; action?: ReactNode; children: ReactNode
+}) {
+  return <section className="surface deal-overview-card" aria-labelledby={id}>
+    <header><OverviewIcon name={icon} /><h2 id={id}>{title}</h2>{action}</header>
+    {children}
+  </section>
+}
+
+function OverviewContent({ deal }: { deal: Deal }) {
+  const owner = deal.owner && (owners[deal.owner] ?? deal.owner)
+  const due = deal.timing?.split(' · ')[0] ?? deal.date
+  const summary = [['Deal Value', deal.value], ['Travelers', deal.travellers], ['Travel Dates', deal.travel], ['Destination', deal.destination]]
+  const facts = [
+    ['Opportunity Name', deal.opportunity], ['Account', deal.company], ['Deal Owner', owner],
+    ['Priority', deal.priority ? <span className="badge" data-tone={deal.priority === 'High' ? 'danger' : deal.priority === 'Medium' ? 'warning' : 'success'}>{deal.priority}</span> : undefined],
+    ['Expected Close Date', undefined], ['Description', undefined],
+  ] as const
+  const travel = [
+    ['Destination', deal.destination, 'destination'], ['Travel Dates', deal.travel, 'dates'],
+    ['Travelers', deal.travellers === undefined ? undefined : `${deal.travellers} people`, 'travellers'], ['Travel Type', deal.travelType, 'package'],
+  ] as const
+  const activity = deal.activity ?? []
+  const visited = new Set(activity.map(entry => entry.title))
+
+  return <>
+    <section className="surface deal-overview-summary" aria-label="Deal summary">
+      <div className="deal-overview-identity">
+        <span className="deal-overview-account"><OverviewIcon name="account" size={32} /></span>
+        <div><h2>{deal.company}</h2><p>{deal.opportunity}</p><small>Corporate Account</small></div>
+      </div>
+      <dl>{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? unavailable}</dd></div>)}</dl>
+      <div className="deal-overview-summary-actions">
+        <span className="badge" data-tone={deal.stage === 'Won' || deal.stage === 'Proposal' ? 'success' : 'info'}>{deal.stage}</span>
+        <InactiveIcon label="Edit deal" icon="edit-summary" />
+      </div>
+    </section>
+    <div className="deal-overview-tabs" role="tablist" aria-label="Deal sections">
+      {tabs.map((tab, index) => <button key={tab} type="button" role="tab" id={index === 0 ? 'deal-overview-tab' : undefined}
+        aria-selected={index === 0} aria-controls={index === 0 ? 'deal-overview-content' : undefined}
+        aria-disabled={index > 0 || undefined}>{tab}</button>)}
+    </div>
+    <div id="deal-overview-content" className="deal-overview-columns" role="tabpanel" aria-labelledby="deal-overview-tab">
+      <div className="deal-overview-column">
+        <OverviewCard id="deal-overview-facts" title="Deal Overview" icon="overview" action={<InactiveIcon label="Edit deal overview" icon="edit" />}>
+          <dl className="deal-overview-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? unavailable}</dd></div>)}</dl>
+        </OverviewCard>
+        <OverviewCard id="deal-overview-travel" title="Travel Details" icon="travel" action={<InactiveIcon label="Edit travel details" icon="edit" />}>
+          <dl className="deal-overview-travel">{travel.map(([label, value, icon]) => <div key={label}>
+            <OverviewIcon name={icon} size={20} /><dt>{label}</dt><dd>{value ?? unavailable}</dd>
+          </div>)}</dl>
+          <div className="deal-overview-travel-more">
+            <div><h3>Trip Details</h3><p>No trip details available.</p></div>
+            <div><h3>Additional Requests</h3><p>No additional requests available.</p></div>
+          </div>
+        </OverviewCard>
+      </div>
+      <div className="deal-overview-column">
+        <OverviewCard id="deal-overview-stage" title="Deal Stage" icon="stages">
+          <ol className="deal-overview-stages">{stages.map(({ name }) => {
+            const current = name === deal.stage
+            const complete = !current && visited.has(`Moved to ${name}`)
+            return <li key={name} aria-current={current ? 'step' : undefined} data-complete={complete}>
+              <OverviewIcon name={current ? 'stage-current' : complete ? 'stage-complete' : 'stage-pending'} size={24} />
+              <span>{name}{complete && <span className="sr-only"> (completed)</span>}</span>
+            </li>
+          })}</ol>
+          <div className="deal-overview-stage-callout">
+            <strong><OverviewIcon name="stage-callout" size={20} />Current Stage: {deal.stage}</strong>
+            <p>{deal.task ?? 'No next step added.'}</p>
+          </div>
+        </OverviewCard>
+        <OverviewCard id="deal-overview-next" title="Next Step" icon="next-step" action={due && deal.task ? <span className="badge" data-tone="info">{due}</span> : undefined}>
+          <p className="text-muted">{deal.task ?? 'No next step added.'}</p>
+        </OverviewCard>
+        <OverviewCard id="deal-overview-tasks" title="Tasks & Activities" icon="tasks" action={<InactiveIcon label="Add task" icon="add-task" />}>
+          {!activity.length && !deal.task ? <p className="text-muted">No tasks or activity recorded yet.</p> : <ul className="deal-overview-activity">
+            {deal.task && <li><input type="checkbox" aria-label={deal.task} disabled /><span>{deal.task}</span><span className="badge" data-tone="info">Next step</span></li>}
+            {activity.map((entry, index) => <li key={`${entry.title}-${index}`}><span className="deal-overview-activity-marker"><Icon name="deal-activity-history" size={16} /></span><span>{entry.title}{entry.detail && <small>{entry.detail}</small>}</span></li>)}
+          </ul>}
+        </OverviewCard>
+      </div>
+    </div>
+  </>
+}
+
+export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack }: {
+  deal?: Deal; query: string; onSearch: (query: string) => void; onCreate: () => void; onBack: MouseEventHandler<HTMLAnchorElement>
+}) {
+  return <main id="deal-details" className="dashboard deal-overview-page flex min-w-0 flex-col">
+    <nav className="deal-overview-breadcrumb" aria-label="Breadcrumb">
+      <a href="#sales-pipeline" onClick={onBack}>Sale Pipeline</a>
+      {deal && <><OverviewIcon name="breadcrumb" size={16} /><span>{deal.company}</span></>}
+      <OverviewIcon name="breadcrumb" size={16} /><span aria-current="page">Deal Details</span>
+    </nav>
+    <Header title="Deal Details" subtitle="View opportunity information, travel requirements, and next steps."
+      query={query} onSearch={onSearch} onCreate={onCreate} isPipeline />
+    {deal ? <OverviewContent deal={deal} /> : <p className="surface deal-overview-card">This deal is unavailable.</p>}
+    <footer className="surface deal-overview-footer">
+      <a href="#sales-pipeline" onClick={onBack}><OverviewIcon name="back" />Back to Pipeline</a>
+      {deal && <div>
+        <button type="button" aria-disabled="true">Log Activity</button>
+        <PrimaryButton aria-disabled="true">Create Proposal<OverviewIcon name="forward" /></PrimaryButton>
+      </div>}
+    </footer>
+  </main>
+}

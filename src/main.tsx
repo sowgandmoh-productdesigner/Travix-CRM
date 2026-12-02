@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import { Dashboard } from './Dashboard'
 import './styles.css'
+import './deal-details.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
