@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Badge, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
 import { deals, type DashboardDeal, type Deal } from './data'
 import { DealPanel, SalesPipeline, type PipelinePreferences } from './prototype'
-import { boardDeals, type PipelineStage } from './prototype-data'
+import { boardDeals, stageNextSteps, type PipelineStage } from './prototype-data'
 import { DealDetailsOverview } from './DealDetailsOverview'
 
-type DealProgress = Pick<Deal, 'stage' | 'activity'>
+type DealProgress = Pick<Deal, 'stage' | 'stageTrail' | 'activity' | 'task' | 'timing' | 'nextStepDue'>
 
 export function Dashboard() {
   const [pipelineSidebarOverride, setPipelineSidebarOverride] = useState<boolean>()
@@ -128,6 +128,10 @@ export function Dashboard() {
         ...previous,
         [deal.id]: {
           stage,
+          stageTrail: [...(current?.stageTrail ?? deal.stageTrail ?? []), deal.stage],
+          task: stageNextSteps[stage],
+          timing: undefined,
+          nextStepDue: null,
           activity: [{ title: `Moved to ${stage}`, detail: 'Just now' }, ...(current?.activity ?? deal.activity ?? [])],
         },
       }

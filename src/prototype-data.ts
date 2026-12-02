@@ -1,4 +1,5 @@
 import { deals, type Deal } from './data'
+import { demoTravelDetails } from './demo-travel-details'
 
 export const stages = [
   { name: 'New Inquiry', next: 'Proposal', icon: 'pipeline-dot-inquiry', color: 'var(--color-brand)', probability: 10 },
@@ -9,6 +10,18 @@ export const stages = [
 ] as const
 
 export type PipelineStage = (typeof stages)[number]['name']
+
+export const stageNextSteps: Record<PipelineStage, string> = {
+  'New Inquiry': 'Confirm the travel requirements',
+  Qualified: 'Gather traveler information',
+  Proposal: 'Create and send proposal',
+  Negotiation: 'Review outstanding terms with the client',
+  Won: 'Confirm booking and handoff arrangements',
+}
+
+export function getDealDueDate(deal?: Deal) {
+  return deal?.nextStepDue === null ? undefined : deal?.nextStepDue ?? deal?.timing?.split(' · ')[0] ?? deal?.date
+}
 
 const sampleCards = [
   ["Proposal","Package","High","Cobalt Energy","Executive Leadership Retreat","$14,000",10,"Banff","Feb 3 – Feb 6, 2025","SB","Create and send proposal","Nov 13, 2024 · 3d in stage"],
@@ -65,6 +78,7 @@ export const boardDeals: Deal[] = sampleCards.map(([stage, travelType, priority,
   return {
     id, company, opportunity, value, travellers, destination, travel, owner, task, timing, stage, travelType, priority,
     ...dashboardDeal,
+    ...demoTravelDetails[id],
     ...sampleDealDetails[id],
   }
 })
