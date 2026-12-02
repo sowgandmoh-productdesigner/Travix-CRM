@@ -63,7 +63,7 @@ function OverviewContent({ deal }: { deal: Deal }) {
         </OverviewCard>
         <OverviewCard id="deal-overview-travel" title="Travel Details" icon="travel" action={<InactiveIcon label="Edit travel details" icon="edit" />}>
           <dl className="deal-overview-travel">{travel.map(([label, value, icon]) => <div key={label}>
-            <OverviewIcon name={icon} size={20} /><dt>{label}</dt><dd>{value ?? unavailable}</dd>
+            <dt><OverviewIcon name={icon} size={20} />{label}</dt><dd>{value ?? unavailable}</dd>
           </div>)}</dl>
           <div className="deal-overview-travel-more">
             <div><h3>Trip Details</h3><p>No trip details available.</p></div>
