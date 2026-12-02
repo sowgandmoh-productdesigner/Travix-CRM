@@ -190,7 +190,7 @@ function ProposalFields({ deal, draft, update }: { deal: Deal; draft?: Partial<P
             <label>Valid Until<span className="proposal-field-icon proposal-date">
               <span aria-hidden="true">{validUntil ? dateLabel.format(new Date(validUntil)) : 'Select a date'}</span>
               <ProposalIcon name="date-field" size={28} />
-              <input type="date" value={validUntil} onChange={event => update({ validUntil: event.target.value })} />
+              <input type="date" value={validUntil} onInput={event => update({ validUntil: event.currentTarget.value })} />
             </span></label>
           </div>
         </div>

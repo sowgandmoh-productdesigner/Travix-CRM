@@ -12,6 +12,7 @@
 .proposal-grid { display: grid; grid-template-columns: minmax(0, 653fr) minmax(0, 458fr); gap: 25px; align-items: start; }
 .proposal-column { display: grid; align-content: start; min-width: 0; gap: 16px; }
 .proposal-column > .proposal-card:first-child { margin-bottom: -2px; }
+.proposal-column:not(.proposal-aside) > .proposal-card:nth-child(2) { margin-bottom: -1px; }
 .proposal-aside { padding-top: 1px; }
 .proposal-aside > .proposal-card:first-child { margin-bottom: 0; }
 .proposal-card { padding: 16px; min-width: 0; }
@@ -31,9 +32,9 @@
 .proposal-date:focus-within { outline: 2px solid var(--color-info); outline-offset: 2px; border-radius: var(--radius-panel); }
 #create-proposal .proposal-travel-tiles { gap: 16px 20px; }
 
-.proposal-service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 16px 12px; }
+.proposal-service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 17px 12px; }
 .proposal-service { display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px; align-items: start; gap: 8px; padding: 12px; min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); cursor: pointer; }
-.proposal-service[data-selected=true] { border-color: var(--color-brand); box-shadow: inset 0 0 0 .5px var(--color-brand); background: var(--color-brand-surface); }
+.proposal-service[data-selected=true] { padding: 12.5px; border-color: var(--color-brand); box-shadow: inset 0 0 0 .5px var(--color-brand); background: var(--color-brand-surface); }
 .proposal-service strong { display: block; font-weight: 700; font-size: 14px; line-height: 20px; }
 .proposal-service small { display: block; margin-block-start: 2px; color: var(--color-muted); font-size: 12px; line-height: 16px; }
 .proposal-service:nth-child(2) small, .proposal-service:nth-child(3) :is(strong, small) { max-width: 98px; }
@@ -50,7 +51,7 @@
 .proposal-editor-format { position: relative; }
 .proposal-editor-format select { position: relative; appearance: none; width: 119px; padding: 6px 28px 6px 8px; border-radius: 6px; }
 .proposal-editor-format > img { position: absolute; top: 8px; right: 4px; pointer-events: none; }
-.proposal-editor-content { min-height: 84px; padding: 12px 16px; outline-offset: -2px; white-space: pre-wrap; }
+.proposal-editor-content { min-height: 85px; padding: 12px 16px; outline-offset: -2px; white-space: pre-wrap; }
 .proposal-editor-content h2 { font-size: 20px; line-height: 28px; font-weight: 700; }
 .proposal-editor-content h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 .proposal-editor-content ul { padding-inline-start: 22px; list-style: disc; }
@@ -60,6 +61,7 @@
 .proposal-link-dialog > div { display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
 
 .proposal-summary { display: grid; gap: 16px; width: min(100%, 358px); }
+.proposal-summary:has(.proposal-summary-overview > img) { min-height: 240px; }
 .proposal-summary-overview { display: flex; align-items: start; gap: 16px; }
 .proposal-summary-overview > img { flex: none; width: 136px; height: 175px; object-fit: cover; border-radius: var(--radius-panel); }
 .proposal-summary-facts { min-width: 0; flex: 1; }
