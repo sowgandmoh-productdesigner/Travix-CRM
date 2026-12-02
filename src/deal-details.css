@@ -11,6 +11,7 @@
 .deal-overview-page .page-header { min-height: 62px; flex-flow: row wrap; }
 .deal-overview-page .header-actions { flex: none; width: min(574px, 100%); flex-wrap: wrap; gap: 16px; }
 .deal-overview-page .search { height: 40px; width: min(331px, 100%); padding-inline: 11px; border-color: color-mix(in srgb, var(--color-ink-secondary) 40%, transparent); }
+.deal-overview-page .search input:placeholder-shown { appearance: textfield; }
 .deal-overview-page .notifications summary { width: 44px; height: 44px; }
 .deal-overview-page .page-header .primary { min-width: 167px; gap: 4px; font-size: var(--text-body); line-height: 24px; }
 .deal-overview-page h1:focus { outline: none; }
@@ -35,6 +36,7 @@
 .deal-overview-summary dl > div:not(:first-child) dd { color: var(--overview-navy); }
 .deal-overview-summary-actions { display: flex; flex: none; align-items: center; gap: 20px; }
 .deal-overview-page .badge { display: inline-flex; align-items: center; min-height: 24px; line-height: 16px; border-radius: var(--radius-panel); }
+.deal-overview-summary-actions .badge { flex: none; white-space: nowrap; }
 .deal-overview-card header .badge, .deal-overview-activity .badge { border-radius: 12px; }
 .deal-overview-icon-button { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-panel); }
 .deal-overview-summary-actions .deal-overview-icon-button { background: var(--color-surface-subtle); }
