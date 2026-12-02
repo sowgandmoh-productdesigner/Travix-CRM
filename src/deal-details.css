@@ -75,7 +75,7 @@
 .deal-overview-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(100%, 500px); margin-inline: auto; text-align: center; }
 .deal-overview-stages li { position: relative; isolation: isolate; display: flex; align-items: center; flex-direction: column; gap: 12px; font-size: 12px; line-height: 16px; }
 .deal-overview-stages li:not(:last-child)::after { position: absolute; z-index: -1; content: ''; height: 2px; top: 11px; left: calc(50% + 12px); width: calc(100% - 24px); background: var(--color-surface-subtle); }
-.deal-overview-stages li[data-complete=true]:has(+ :is([data-complete=true], [aria-current=step]))::after { background: var(--overview-stage-connector); }
+.deal-overview-stages li[data-connects-next=true][data-complete=true]:has(+ :is([data-complete=true], [aria-current=step]))::after { background: var(--overview-stage-connector); }
 .deal-overview-stage-callout { display: grid; align-content: center; gap: 4px; margin-top: 12px; padding: 8px; min-height: 71px; background: var(--color-info-surface); border-radius: var(--radius-panel); }
 .deal-overview-stage-callout strong { display: flex; align-items: center; gap: 7px; margin-block: -1px; font-size: 16px; line-height: 24px; }
 .deal-overview-stage-callout p { margin-block: -2.5px; color: var(--color-muted); }
@@ -87,8 +87,6 @@
 .deal-overview-activity input:checked::after { content: ''; width: 10px; height: 5px; border: solid var(--color-on-brand); border-width: 0 0 1px 1px; transform: translateY(-1px) rotate(-45deg); }
 .deal-overview-activity [data-status=Completed] > span:nth-child(2) { color: var(--color-muted); text-decoration: line-through; }
 .deal-overview-activity [data-status] .badge:not([data-tone=info]) { border-radius: var(--radius-panel); }
-.deal-overview-activity-marker { display: grid; place-items: center; }
-.deal-overview-activity small { display: block; color: var(--color-muted); font-size: 12px; line-height: 16px; }
 
 .deal-overview-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 16px; min-height: 80px; padding: 12px; }
 .deal-overview-footer > div { display: flex; gap: 16px; flex-wrap: wrap; }

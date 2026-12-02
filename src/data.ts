@@ -6,10 +6,12 @@ export type Deal = {
   company: string
   opportunity: string
   stage: string
+  stageTrail?: readonly string[]
   date?: string
   destination?: string
   travel?: string
   task?: string
+  nextStepDue?: string | null
   value?: string
   travellers?: number
   owner?: string
