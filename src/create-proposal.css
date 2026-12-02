@@ -3,9 +3,9 @@
 .proposal-steps { display: flex; align-items: center; gap: 16px; width: min(836px, 100%); min-height: 40px; margin: 0 auto; padding-block: 4px; }
 .proposal-steps li { display: flex; align-items: center; gap: 8px; flex: 1; font-size: 16px; line-height: 24px; }
 .proposal-steps li:not(:last-child)::after { content: ''; flex: 0 1 46px; min-width: 8px; height: 2px; margin-inline-start: auto; background: var(--color-border); }
-.proposal-steps li:nth-child(1) { flex: 221; }
-.proposal-steps li:nth-child(2) { flex: 222; }
-.proposal-steps li:nth-child(3) { flex: 167; }
+.proposal-steps li:nth-child(1) { flex: 237; }
+.proposal-steps li:nth-child(2) { flex: 238; }
+.proposal-steps li:nth-child(3) { flex: 183; }
 .proposal-steps li:last-child { flex: 130; }
 .proposal-steps li span { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface-subtle); color: var(--color-muted); }
 .proposal-steps [aria-current=step] span { border-color: var(--color-brand); background: var(--color-info-surface); color: var(--color-brand); }
