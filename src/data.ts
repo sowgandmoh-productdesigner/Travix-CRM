@@ -1,4 +1,5 @@
 export type DealActivity = { title: string; detail?: string }
+export type DealTask = { title: string; status: 'Completed' | 'In Progress' | 'To Do' }
 
 export type Deal = {
   id: string
@@ -17,6 +18,12 @@ export type Deal = {
   priority?: string
   primaryContact?: { name: string; role?: string }
   activity?: DealActivity[]
+  expectedCloseDate?: string
+  description?: string
+  tripDetails?: readonly string[]
+  additionalRequests?: readonly string[]
+  checklist?: readonly DealTask[]
+  stageNotes?: Readonly<Record<string, string>>
 }
 
 type Priority = 'High' | 'Medium' | 'Low'

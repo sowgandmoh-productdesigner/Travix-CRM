@@ -1,10 +1,18 @@
 import type { MouseEventHandler, ReactNode } from 'react'
 import { Header, Icon, PrimaryButton } from './components'
-import type { Deal } from './data'
+import type { Deal, DealTask } from './data'
 import { owners, stages } from './prototype-data'
 
 const tabs = ['Overview', 'Travel Requirements', 'Communication', 'Proposals', 'Activities', 'Documents']
 const unavailable = 'Unavailable'
+const taskTones: Record<DealTask['status'], string> = { Completed: 'success', 'In Progress': 'warning', 'To Do': 'info' }
+
+function TravelNotes({ title, items, empty }: { title: string; items?: readonly string[]; empty: string }) {
+  return <div>
+    <h3>{title}</h3>
+    {items?.length ? <ul role="list">{items.map(item => <li key={item}>{item}</li>)}</ul> : <p>{empty}</p>}
+  </div>
+}
 
 function OverviewIcon({ name, size = 24 }: { name: string; size?: number }) {
   return <Icon name={`deal-overview-${name}`} size={size} />
@@ -30,7 +38,7 @@ function OverviewContent({ deal }: { deal: Deal }) {
   const facts = [
     ['Opportunity Name', deal.opportunity], ['Account', deal.company], ['Deal Owner', owner],
     ['Priority', deal.priority ? <span className="badge" data-tone={deal.priority === 'High' ? 'danger' : deal.priority === 'Medium' ? 'warning' : 'success'}>{deal.priority}</span> : undefined],
-    ['Expected Close Date', undefined], ['Description', undefined],
+    ['Expected Close Date', deal.expectedCloseDate], ['Description', deal.description],
   ] as const
   const travel = [
     ['Destination', deal.destination, 'destination'], ['Travel Dates', deal.travel, 'dates'],
@@ -66,8 +74,8 @@ function OverviewContent({ deal }: { deal: Deal }) {
             <dt><OverviewIcon name={icon} size={20} />{label}</dt><dd>{value ?? unavailable}</dd>
           </div>)}</dl>
           <div className="deal-overview-travel-more">
-            <div><h3>Trip Details</h3><p>No trip details available.</p></div>
-            <div><h3>Additional Requests</h3><p>No additional requests available.</p></div>
+            <TravelNotes title="Trip Details" items={deal.tripDetails} empty="No trip details available." />
+            <TravelNotes title="Additional Requests" items={deal.additionalRequests} empty="No additional requests available." />
           </div>
         </OverviewCard>
       </div>
@@ -83,14 +91,19 @@ function OverviewContent({ deal }: { deal: Deal }) {
           })}</ol>
           <div className="deal-overview-stage-callout">
             <strong><OverviewIcon name="stage-callout" size={20} />Current Stage: {deal.stage}</strong>
-            <p>{deal.task ?? 'No next step added.'}</p>
+            <p>{deal.stageNotes?.[deal.stage] ?? deal.task ?? 'No next step added.'}</p>
           </div>
         </OverviewCard>
         <OverviewCard id="deal-overview-next" title="Next Step" icon="next-step" action={due && deal.task ? <span className="badge" data-tone="info">{due}</span> : undefined}>
           <p className="text-muted deal-overview-next-task">{deal.task ?? 'No next step added.'}</p>
         </OverviewCard>
         <OverviewCard id="deal-overview-tasks" title="Tasks & Activities" icon="tasks" action={<InactiveIcon label="Add task" icon="add-task" />}>
-          {!activity.length && !deal.task ? <p className="text-muted">No tasks or activity recorded yet.</p> : <ul className="deal-overview-activity">
+          {deal.checklist?.length ? <ul className="deal-overview-activity">
+            {deal.checklist.map(({ title, status }) => <li key={title} data-status={status}>
+              <input type="checkbox" aria-label={title} checked={status === 'Completed'} disabled />
+              <span>{title}</span><span className="badge" data-tone={taskTones[status]}>{status}</span>
+            </li>)}
+          </ul> : !activity.length && !deal.task ? <p className="text-muted">No tasks or activity recorded yet.</p> : <ul className="deal-overview-activity">
             {deal.task && <li><input type="checkbox" aria-label={deal.task} disabled /><span>{deal.task}</span><span className="badge" data-tone="info">Next step</span></li>}
             {activity.map((entry, index) => <li key={`${entry.title}-${index}`}><span className="deal-overview-activity-marker"><Icon name="deal-activity-history" size={16} /></span><span>{entry.title}{entry.detail && <small>{entry.detail}</small>}</span></li>)}
           </ul>}

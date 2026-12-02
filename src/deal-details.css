@@ -69,7 +69,8 @@
 .deal-overview-travel dd { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 700; text-align: center; }
 .deal-overview-travel-more h3 { font-weight: 700; }
 .deal-overview-travel-more { display: grid; grid-template-columns: minmax(0, 257fr) minmax(0, 258fr); gap: 7px; margin-top: 20px; padding-block: 2px; font-size: var(--text-body); line-height: var(--text-body--line-height); }
-.deal-overview-travel-more p { margin-top: 8px; }
+.deal-overview-travel-more :is(p, ul) { margin-top: 8px; }
+.deal-overview-travel-more li::before { content: '•'; margin-inline-end: 8px; }
 
 .deal-overview-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(100%, 500px); margin-inline: auto; text-align: center; }
 .deal-overview-stages li { position: relative; isolation: isolate; display: flex; align-items: center; flex-direction: column; gap: 12px; font-size: 12px; line-height: 16px; }
@@ -82,6 +83,10 @@
 .deal-overview-activity li { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; padding-block: 12px; }
 .deal-overview-activity li:not(:last-child)::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: var(--color-border); }
 .deal-overview-activity input { appearance: none; width: 20px; height: 20px; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface); opacity: 1; }
+.deal-overview-activity input:checked { display: grid; place-items: center; background: var(--color-success); border-color: var(--color-success); }
+.deal-overview-activity input:checked::after { content: ''; width: 10px; height: 5px; border: solid var(--color-on-brand); border-width: 0 0 1px 1px; transform: translateY(-1px) rotate(-45deg); }
+.deal-overview-activity [data-status=Completed] > span:nth-child(2) { color: var(--color-muted); text-decoration: line-through; }
+.deal-overview-activity [data-status] .badge:not([data-tone=info]) { border-radius: var(--radius-panel); }
 .deal-overview-activity-marker { display: grid; place-items: center; }
 .deal-overview-activity small { display: block; color: var(--color-muted); font-size: 12px; line-height: 16px; }
 
