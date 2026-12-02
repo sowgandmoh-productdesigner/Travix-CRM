@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref, type RefObject, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref, type RefObject, type CSSProperties, type ReactNode } from 'react'
 import { DealTable, Disclosure, Icon, MetricCards, PrimaryButton, type Column } from './components'
 import type { Deal, DealActivity } from './data'
 import { owners, stages, type PipelineStage } from './prototype-data'
@@ -214,6 +214,12 @@ function DrawerActivityItem({ title, detail, current = false }: DealActivity & {
   </li>
 }
 
+function isDrawerBackdrop(event: MouseEvent<HTMLDialogElement>) {
+  if (event.target !== event.currentTarget) return false
+  const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect()
+  return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom
+}
+
 export function DealPanel({ dialog, deal, onMove, onDismiss }: {
   dialog: Ref<HTMLDialogElement>
   deal?: Deal
@@ -223,6 +229,7 @@ export function DealPanel({ dialog, deal, onMove, onDismiss }: {
   const [showDetails, setShowDetails] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const detailsButton = useRef<HTMLButtonElement>(null)
+  const pressedBackdrop = useRef(false)
   const stage = stages.find(item => item.name === deal?.stage)
   const nextStage = stage?.next
   const ownerName = deal?.owner && (owners[deal.owner] ?? deal.owner)
@@ -246,24 +253,30 @@ export function DealPanel({ dialog, deal, onMove, onDismiss }: {
     </span>],
   ]
 
-  return <dialog ref={dialog} className="deal-drawer" aria-labelledby="details-title" onClose={() => {
+  return <dialog ref={dialog} className="deal-drawer" aria-labelledby="details-title"
+    onPointerDown={event => { pressedBackdrop.current = isDrawerBackdrop(event) }}
+    onClick={event => {
+      if (pressedBackdrop.current && isDrawerBackdrop(event)) event.currentTarget.close()
+      pressedBackdrop.current = false
+    }} onClose={() => {
+    pressedBackdrop.current = false
     setShowDetails(false)
     body.current?.scrollTo({ top: 0 })
     onDismiss()
   }}>
-    <header className="drawer-header drawer-section flex items-start justify-between">
-      <div className="min-w-0">
-        <span className="drawer-stage"><Icon name="e5d09" size={24} /><span aria-live="polite">{deal?.stage}</span></span>
-        <h2 id="details-title">{deal?.company}</h2>
-        <p className="text-muted">{deal?.opportunity}</p>
+    <header className="drawer-header">
+      <div className="drawer-header-controls">
+        <span className="badge drawer-stage" data-tone="info" aria-live="polite">{deal?.stage}</span>
+        <form method="dialog"><button type="submit" aria-label="Close deal details" className="drawer-close grid place-items-center" autoFocus><Icon name="deal-panel-close" size={20} /></button></form>
       </div>
-      <form method="dialog" className="shrink-0"><button type="submit" aria-label="Close deal details" className="drawer-close grid place-items-center"><Icon name="24f20" size={32} /></button></form>
+      <h2 id="details-title">{deal?.company}</h2>
+      <p className="text-muted">{deal?.opportunity}</p>
     </header>
     <div ref={body} className="drawer-body">
-      <dl className="drawer-section drawer-fields grid grid-cols-2">
+      <dl className="drawer-facts drawer-fields grid grid-cols-2">
         {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Unavailable'}</dd></div>)}
       </dl>
-      <section className="drawer-section" id="drawer-full-details" hidden={!showDetails}>
+      <section className="drawer-extra" id="drawer-full-details" hidden={!showDetails}>
         <h3>Deal details</h3>
         <dl className="drawer-fields grid grid-cols-2">
           <div><dt>Stage</dt><dd>{deal?.stage}</dd></div>
@@ -273,14 +286,14 @@ export function DealPanel({ dialog, deal, onMove, onDismiss }: {
         </dl>
       </section>
       {!showDetails && <>
-        <section className="drawer-section">
+        <section className="drawer-next-section">
           <h3>Next step</h3>
-          {deal?.task ? <div className="drawer-next flex items-center">
-            <span className="drawer-calendar grid shrink-0 place-items-center"><Icon name="ce2eb" size={32} /></span>
-            <div><strong>{deal.task}</strong>{nextStepDetails && <p>{nextStepDetails}</p>}</div>
-          </div> : <p className="text-muted">No next step added.</p>}
+          <div className="drawer-next">
+            <div className="drawer-next-stage"><Icon name="deal-panel-stage" size={20} /><strong>Current Stage: {deal?.stage}</strong></div>
+            <p>{deal?.task ? [deal.task, nextStepDetails].filter(Boolean).join(' · ') : 'No next step added.'}</p>
+          </div>
         </section>
-        <section className="drawer-section">
+        <section className="drawer-activity-section">
           <h3>Activity</h3>
           {deal?.task || activity.length ? <ul className="drawer-activity">
             {deal?.task && <DrawerActivityItem title={`Next: ${deal.task}`} detail={dueLabel} current />}
