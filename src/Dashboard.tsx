@@ -3,6 +3,7 @@ import { Badge, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryBut
 import { deals, type DashboardDeal, type Deal } from './data'
 import { DealPanel, SalesPipeline, type PipelinePreferences } from './prototype'
 import { boardDeals, type PipelineStage } from './prototype-data'
+import { DealDetailsOverview } from './DealDetailsOverview'
 
 type DealProgress = Pick<Deal, 'stage' | 'activity'>
 
@@ -22,10 +23,15 @@ export function Dashboard() {
   const details = useRef<HTMLDialogElement>(null)
   const detailTrigger = useRef<HTMLElement>(null)
   const pipelineBoardPosition = useRef(0)
+  const pipelinePagePosition = useRef(0)
+  const detailOrigin = useRef<{ destination: string; top: number } | null>(null)
+  const previousDestination = useRef(destination)
   const create = useRef<HTMLDialogElement>(null)
   const placeholder = useRef<HTMLDialogElement>(null)
   const isPipeline = destination === 'sales-pipeline'
-  const sidebarCollapsed = (isPipeline ? pipelineSidebarOverride : dashboardSidebarOverride) ?? compactDashboard
+  const isDealDetails = destination.startsWith('deal-details/')
+  const usesPipelineSidebar = isPipeline || isDealDetails
+  const sidebarCollapsed = (usesPipelineSidebar ? pipelineSidebarOverride : dashboardSidebarOverride) ?? compactDashboard
 
   useEffect(() => {
     const viewport = window.matchMedia('(max-width: 1100px)')
@@ -39,7 +45,7 @@ export function Dashboard() {
   }, [])
 
   function toggleSidebar() {
-    if (isPipeline) setPipelineSidebarOverride(!sidebarCollapsed)
+    if (usesPipelineSidebar) setPipelineSidebarOverride(!sidebarCollapsed)
     else setDashboardSidebarOverride(!sidebarCollapsed)
   }
 
@@ -52,8 +58,28 @@ export function Dashboard() {
   }, [])
 
   useEffect(() => {
+    const fromDetails = previousDestination.current.startsWith('deal-details/')
+    previousDestination.current = destination
+    if (isDealDetails) {
+      window.scrollTo(0, 0)
+      document.querySelector<HTMLElement>('#deal-details h1')?.focus({ preventScroll: true })
+      return
+    }
+    if (fromDetails) {
+      const origin = detailOrigin.current
+      const top = origin?.destination === destination ? origin.top : isPipeline ? pipelinePagePosition.current : 0
+      const frame = window.requestAnimationFrame(() => window.scrollTo(0, top))
+      return () => window.cancelAnimationFrame(frame)
+    }
     if (window.location.hash) document.getElementById(destination)?.scrollIntoView()
-  }, [destination])
+  }, [destination, isDealDetails, isPipeline])
+
+  useEffect(() => {
+    if (!isPipeline) return
+    const rememberPosition = () => { pipelinePagePosition.current = window.scrollY }
+    window.addEventListener('scroll', rememberPosition, { passive: true })
+    return () => window.removeEventListener('scroll', rememberPosition)
+  }, [isPipeline])
 
   const matches = (deal: Deal) => [deal.company, deal.opportunity].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))
   const rows = [...deals, ...added].filter(matches)
@@ -68,6 +94,22 @@ export function Dashboard() {
     detailTrigger.current = isPipeline && document.activeElement instanceof HTMLElement ? document.activeElement : null
     setSelectedDeal(deal)
     details.current?.showModal()
+  }
+
+  function openFullDetails(deal: Deal) {
+    detailOrigin.current = { destination, top: window.scrollY }
+    if (isPipeline) pipelinePagePosition.current = window.scrollY
+    detailTrigger.current = null
+    details.current?.close()
+    const page = `deal-details/${encodeURIComponent(deal.id)}`
+    window.history.pushState({ dealDetailsOrigin: destination }, '', `#${page}`)
+    setDestination(page)
+  }
+
+  function backToPipeline(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || window.history.state?.dealDetailsOrigin !== 'sales-pipeline') return
+    event.preventDefault()
+    window.history.back()
   }
 
   function restoreDetailFocus() {
@@ -153,9 +195,13 @@ export function Dashboard() {
     create.current?.close()
   }
 
-  return <div className="shell" data-collapsed={sidebarCollapsed} data-view={isPipeline ? 'pipeline' : 'dashboard'}>
-    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={destination} onUnavailable={openUnavailable} isPipeline={isPipeline} />
-    <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
+  const detailId = isDealDetails ? destination.slice('deal-details/'.length) : undefined
+  const detailDeal = detailId && [...boardDeals, ...added, ...deals].find(deal => encodeURIComponent(deal.id) === detailId)
+
+  return <div className="shell" data-collapsed={sidebarCollapsed} data-view={usesPipelineSidebar ? 'pipeline' : 'dashboard'}>
+    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={isDealDetails ? 'sales-pipeline' : destination} onUnavailable={openUnavailable} isPipeline={usesPipelineSidebar} />
+    {isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline}
+      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} />
       {isPipeline ? <SalesPipeline allDeals={[...boardDeals, ...added].map(withProgress)} matches={matches} onDetails={openDetails} onCreate={openCreate}
         preferences={pipelinePreferences} onPreferencesChange={setPipelinePreferences} boardPosition={pipelineBoardPosition} /> : <>
@@ -178,8 +224,8 @@ export function Dashboard() {
           <Panel id="pipeline" title="Travel pipeline" icon="59324" destination="#sales-pipeline"><PipelineChart /></Panel>
         </div>
       </>}
-    </main>
-    <DealPanel dialog={details} deal={selectedDeal && withProgress(selectedDeal)} onMove={moveDeal} onDismiss={restoreDetailFocus} />
+    </main>}
+    <DealPanel dialog={details} deal={selectedDeal && withProgress(selectedDeal)} onMove={moveDeal} onDismiss={restoreDetailFocus} onOpenFullDetails={openFullDetails} />
     <dialog ref={placeholder} className="surface modal" aria-labelledby="unavailable-title">
       <h2 id="unavailable-title">{unavailable}</h2>
       <p className="mb-4">This screen isn’t part of this prototype.</p>

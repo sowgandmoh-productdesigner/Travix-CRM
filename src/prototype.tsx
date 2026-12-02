@@ -220,13 +220,13 @@ function isDrawerBackdrop(event: MouseEvent<HTMLDialogElement>) {
   return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom
 }
 
-export function DealPanel({ dialog, deal, onMove, onDismiss }: {
+export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails }: {
   dialog: Ref<HTMLDialogElement>
   deal?: Deal
   onMove: (deal: Deal, stage: PipelineStage) => void
   onDismiss: () => void
+  onOpenFullDetails: (deal: Deal) => void
 }) {
-  const [showDetails, setShowDetails] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const detailsButton = useRef<HTMLButtonElement>(null)
   const pressedBackdrop = useRef(false)
@@ -260,7 +260,6 @@ export function DealPanel({ dialog, deal, onMove, onDismiss }: {
       pressedBackdrop.current = false
     }} onClose={() => {
     pressedBackdrop.current = false
-    setShowDetails(false)
     body.current?.scrollTo({ top: 0 })
     onDismiss()
   }}>
@@ -276,16 +275,6 @@ export function DealPanel({ dialog, deal, onMove, onDismiss }: {
       <dl className="drawer-facts drawer-fields grid grid-cols-2">
         {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Unavailable'}</dd></div>)}
       </dl>
-      <section className="drawer-extra" id="drawer-full-details" hidden={!showDetails}>
-        <h3>Deal details</h3>
-        <dl className="drawer-fields grid grid-cols-2">
-          <div><dt>Stage</dt><dd>{deal?.stage}</dd></div>
-          <div><dt>Win probability</dt><dd>{stage ? `${stage.probability}%` : 'Unavailable'}</dd></div>
-          <div><dt>Priority</dt><dd>{deal?.priority ?? 'Unavailable'}</dd></div>
-          <div><dt>Submitted date</dt><dd>{deal?.date ?? 'Unavailable'}</dd></div>
-        </dl>
-      </section>
-      {!showDetails && <>
         <section className="drawer-next-section">
           <h3>Next step</h3>
           <div className="drawer-next">
@@ -300,17 +289,13 @@ export function DealPanel({ dialog, deal, onMove, onDismiss }: {
             {activity.map((entry, index) => <DrawerActivityItem key={`${entry.title}-${index}`} {...entry} />)}
           </ul> : <p className="text-muted">No activity recorded yet.</p>}
         </section>
-      </>}
     </div>
     <footer className="drawer-actions">
       {deal && nextStage && <PrimaryButton onClick={() => {
         onMove(deal, nextStage)
         if (nextStage === 'Won') detailsButton.current?.focus()
       }}>Move to {nextStage}</PrimaryButton>}
-      <button ref={detailsButton} type="button" className="drawer-secondary" aria-expanded={showDetails} aria-controls="drawer-full-details" onClick={() => {
-        setShowDetails(value => !value)
-        body.current?.scrollTo({ top: 0 })
-      }}>{showDetails ? 'Back to overview' : 'Deal details'}</button>
+      <button ref={detailsButton} type="button" className="drawer-secondary" onClick={() => deal && onOpenFullDetails(deal)}>Deal details</button>
     </footer>
   </dialog>
 }

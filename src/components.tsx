@@ -54,11 +54,11 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline 
   </aside>
 }
 
-export function Header({ query, onSearch, onCreate, isPipeline }: { query: string; onSearch: (value: string) => void; onCreate: () => void; isPipeline: boolean }) {
+export function Header({ query, onSearch, onCreate, isPipeline, title, subtitle }: { query: string; onSearch: (value: string) => void; onCreate: () => void; isPipeline: boolean; title?: string; subtitle?: string }) {
   return <header className="page-header flex items-center justify-between gap-4">
-    <div><h1>{isPipeline ? 'Sale Pipeline' : 'Sale Dashboard'}</h1><p>{isPipeline ? 'Track and manage your corporate travel opportunities' : 'Overview of your corporate travel sales activities'}</p></div>
+    <div><h1 tabIndex={title ? -1 : undefined}>{title ?? (isPipeline ? 'Sale Pipeline' : 'Sale Dashboard')}</h1><p>{subtitle ?? (isPipeline ? 'Track and manage your corporate travel opportunities' : 'Overview of your corporate travel sales activities')}</p></div>
     <div className="header-actions flex items-center gap-4">
-      <label className="search flex items-center gap-3">{isPipeline ? <span className="pipeline-search-icon" aria-hidden="true" /> : <Icon name="d2bf5" size={28} />}<input type="search" aria-label="Search account, deals, or proposals" placeholder={isPipeline ? 'Search account, deals, or proposals' : 'Search accounts, deals, proposals'} value={query} onChange={event => onSearch(event.target.value)} /></label>
+      <label className="search flex items-center gap-3">{isPipeline && !title ? <span className="pipeline-search-icon" aria-hidden="true" /> : <Icon name="d2bf5" size={28} />}<input type="search" aria-label="Search account, deals, or proposals" placeholder={isPipeline ? 'Search account, deals, or proposals' : 'Search accounts, deals, proposals'} value={query} onChange={event => onSearch(event.target.value)} /></label>
       <Disclosure className="notifications" label="Notifications" summary={<Icon name="c6ec2" size={20} />}>
         <p>No new notifications.</p>
       </Disclosure>

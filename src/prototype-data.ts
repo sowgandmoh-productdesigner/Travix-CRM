@@ -11,7 +11,7 @@ export const stages = [
 export type PipelineStage = (typeof stages)[number]['name']
 
 const sampleCards = [
-  ["New Inquiry","Package","High","Cobalt Energy","Executive Leadership Retreat","$14,000",10,"Banff","Feb 3 – Feb 6","PK","Send intake form","Nov 13 · 3d in stage"],
+  ["Proposal","Package","High","Cobalt Energy","Executive Leadership Retreat","$14,000",10,"Banff","Feb 3 – Feb 6, 2025","SB","Create and send proposal","Nov 13, 2024 · 3d in stage"],
   ["New Inquiry","Hotels","Medium","Vantage Media","Event Crew Travel","$11,000",18,"Las Vegas","Jan 6 – Jan 10","ML","Discovery call","Nov 15 · 1d in stage"],
   ["New Inquiry","Event","Medium","Meridian Health","Medical Conference Travel","$9,500",14,"Chicago","Dec 2 – Dec 5","ML","Discovery call","Nov 13 · 2d in stage"],
   ["New Inquiry","Flights","Low","Brightline Logistics","Quarterly Site Visits","$7,200",6,"Vancouver","Jan 12 – Jan 14","DR","Qualify budget","Nov 14 · 1d in stage"],
@@ -28,10 +28,31 @@ const sampleCards = [
   ["Won","Package","Low","Nova Insurance","Incentive Trip","$9,800",12,"Cancún","Jan 14 – Jan 18","ML","Collect traveler details","Nov 13 · 6d in stage"],
 ] as const
 
-const sampleDealDetails: Record<string, Pick<Deal, 'primaryContact' | 'activity'>> = {
+const sampleDealDetails: Record<string, Pick<Deal, 'primaryContact' | 'activity' | 'expectedCloseDate' | 'description' | 'tripDetails' | 'additionalRequests' | 'checklist' | 'stageNotes'>> = {
   'pipeline-0': {
     primaryContact: { name: 'Laura Chen', role: 'Executive Assistant to CEO' },
+    expectedCloseDate: 'Feb 15, 2025',
+    description: "Annual leadership retreat for Cobalt Energy's executive team, including travel, accommodation",
+    tripDetails: [
+      'Round-trip flights (Toronto ⇄ Calgary)',
+      'Hotel accommodation (3 nights, 4-star)',
+      'Airport transfers (Calgary ⇄ Banff)',
+    ],
+    additionalRequests: [
+      'Meeting space for one half-day',
+      'Outdoor team-building activity',
+      'Flexible flight times (morning preferred)',
+      'Include travel insurance for all',
+    ],
+    checklist: [
+      { title: 'Confirm travel dates and destination', status: 'Completed' },
+      { title: 'Collect traveler list', status: 'In Progress' },
+      { title: 'Prepare proposal', status: 'To Do' },
+      { title: 'Schedule client review', status: 'To Do' },
+    ],
+    stageNotes: { Proposal: 'A proposal is being prepared for the client review.' },
     activity: [
+      { title: 'Moved to Proposal' },
       { title: 'Moved to New Inquiry', detail: '3 days ago' },
       { title: 'Travel inquiry received from Laura Chen', detail: 'Logged by Sam Brown' },
     ],
@@ -48,4 +69,4 @@ export const boardDeals: Deal[] = sampleCards.map(([stage, travelType, priority,
   }
 })
 
-export const owners: Record<string, string> = { PK: 'Peter Kabel' }
+export const owners: Record<string, string> = { PK: 'Peter Kabel', SB: 'Sam Brown' }
