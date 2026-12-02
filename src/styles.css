@@ -151,11 +151,10 @@ summary::-webkit-details-marker { display: none; }
 :is(#dashboard, #sales-pipeline) .metric { padding-block: 7px; }
 #dashboard .panel h2 { min-width: 0; line-height: 24px; overflow-wrap: anywhere; }
 #dashboard .panel header > a { flex: none; }
-#dashboard .table-scroll :is(th, td) { white-space: normal; overflow-wrap: anywhere; padding-block: 8px; }
+#dashboard .table-scroll :is(th, td) { padding-block: 8px; }
 #dashboard :is(.middle-row, .bottom-row) .table-scroll :is(th, td):not(:first-child) { padding-inline-start: 8px; }
-#dashboard .cell-content { overflow: visible; }
 #dashboard .badge { max-width: 100%; }
-#dashboard .details-link { text-align: left; }
+#dashboard .details-link { text-align: left; white-space: nowrap; }
 #dashboard .legend li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 
 @container sales-dashboard (width >= 900px) {

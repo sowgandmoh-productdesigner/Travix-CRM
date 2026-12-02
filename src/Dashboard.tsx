@@ -107,11 +107,11 @@ export function Dashboard() {
   const action = (deal: Deal, label: string) => <button className="details-link" onClick={() => openDetails(boardDeals.find(item => item.id === deal.id) ?? deal)}>{label}</button>
   const attention: Column<DashboardDeal>[] = [
     { label: 'Company', width: 23, cell: company },
-    { label: 'Request/ Proposal Name', width: 26, cell: deal => deal.opportunity },
-    { label: 'Type', width: 12.7, cell: deal => <Badge label={deal.requestType} /> },
+    { label: 'Request/ Proposal Name', width: 22.3, cell: deal => deal.opportunity },
+    { label: 'Type', width: 15.4, cell: deal => <Badge label={deal.requestType} /> },
     { label: 'Submitted date', width: 15, cell: date },
     { label: 'Status', width: 12.3, cell: deal => <Badge label={deal.reviewStatus} /> },
-    { label: 'Action', width: 11, cell: deal => action(deal, 'Review') },
+    { label: 'Action', width: 12, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
     { label: 'Company', width: 27, cell: company },
@@ -120,20 +120,20 @@ export function Dashboard() {
     { label: 'Status', width: 22, cell: deal => <Badge label={deal.followUpStatus} /> },
   ]
   const taskOverview: Column<DashboardDeal>[] = [
-    { label: 'Task Name', width: 23, cell: deal => deal.task },
+    { label: 'Task Name', width: 25, cell: deal => deal.task },
     { label: 'Company', width: 23, cell: company },
     { label: 'Due date', width: 20, cell: date },
     { label: 'Priority', width: 14, cell: deal => <Badge label={deal.taskPriority} /> },
-    { label: 'Status', width: 20, cell: deal => <Badge label={deal.reviewStatus} /> },
+    { label: 'Status', width: 18, cell: deal => <Badge label={deal.reviewStatus} /> },
   ]
   const dealOverview: Column<DashboardDeal>[] = [
     { label: 'Company', width: 21, cell: company },
-    { label: 'Opportunity', width: 21.4, cell: deal => deal.opportunity },
+    { label: 'Opportunity', width: 20.4, cell: deal => deal.opportunity },
     { label: 'Deal value', width: 9.9, cell: deal => deal.value },
-    { label: 'Travellers', width: 11.1, cell: deal => deal.travellers },
+    { label: 'Travellers', width: 10.1, cell: deal => deal.travellers },
     { label: 'Priority', width: 10.6, cell: deal => <Badge label={deal.priority} /> },
     { label: 'Due date', width: 14, cell: date },
-    { label: 'Action', width: 12, cell: deal => action(deal, 'View deal') },
+    { label: 'Action', width: 14, cell: deal => action(deal, 'View deal') },
   ]
 
   function addOpportunity(event: FormEvent<HTMLFormElement>) {
