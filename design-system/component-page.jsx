@@ -1,3 +1,4 @@
+import { DropdownControl } from './dropdown-control.jsx';
 import React, { useState } from 'react';
 import { guidance } from './guidance.js';
 import { icons, source } from './model.js';
@@ -43,15 +44,20 @@ function ComponentPreview({ groups }) {
   return <div className={'preview reference-preview' + (variant.width > 360 ? ' wide-preview' : '')}>
     <div className="preview-controls">
       <div><label htmlFor="preview-group">Component set</label>
-        <select id="preview-group" value={groupIndex} onChange={event => {
-          setGroupIndex(Number(event.target.value));
+        <DropdownControl id="preview-group" label="Component set" value={groupIndex} onChange={index => {
+          setGroupIndex(index);
           setVariantIndex(0);
-        }}>{groups.map((entry, index) => <option key={entry.artwork ?? entry.id} value={index}>{entry.kind === 'example' ? entry.name + ' (example instance)' : (entry.previewLabel ?? entry.name)}</option>)}</select>
+        }} options={groups.map((entry, index) => ({
+          value: index,
+          label: entry.kind === 'example' ? entry.name + ' (example instance)' : (entry.previewLabel ?? entry.name),
+        }))} />
       </div>
       <div><label htmlFor="preview-variant">Variant or state</label>
-        <select id="preview-variant" value={variantIndex} onChange={event => setVariantIndex(Number(event.target.value))}>
-          {variants(group).map((entry, index) => <option key={entry.artwork ?? entry.id} value={index}>{entry.kind === 'example' ? entry.name + ' (example instance)' : (entry.previewLabel ?? entry.name)}</option>)}
-        </select>
+        <DropdownControl id="preview-variant" label="Variant or state" value={variantIndex} onChange={setVariantIndex}
+          options={variants(group).map((entry, index) => ({
+            value: index,
+            label: entry.kind === 'example' ? entry.name + ' (example instance)' : (entry.previewLabel ?? entry.name),
+          }))} />
       </div>
     </div>
     <div id="preview-stage" className="stage"><Snapshot group={group} variant={variant} /></div>

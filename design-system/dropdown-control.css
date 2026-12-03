@@ -1,0 +1,65 @@
+.travix-dropdown, .calendar-picker button.travix-dropdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dropdown-gap);
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 42px;
+  padding: 9px var(--dropdown-inset);
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-surface);
+  color: var(--dropdown-ink);
+  font: inherit;
+  line-height: normal;
+  text-align: start;
+  cursor: pointer;
+}
+.travix-dropdown > svg { flex: none; }
+.travix-dropdown-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.travix-dropdown:hover:not(:disabled) { background: var(--dropdown-hover); }
+.travix-dropdown:is(:focus-visible, [aria-expanded="true"]) {
+  outline: 2px solid var(--dropdown-focus);
+  outline-offset: 2px;
+}
+.travix-dropdown:disabled { color: var(--muted); background: var(--soft); cursor: default; }
+.preview-controls .travix-dropdown { min-block-size: 43px; }
+.live-controls label:has(> .travix-dropdown) { inline-size: 8.0625rem; max-inline-size: 100%; }
+.calendar-picker button.travix-dropdown--compact {
+  min-block-size: 32px;
+  inline-size: auto;
+  max-inline-size: 100%;
+  padding-block: 4px;
+}
+.travix-dropdown-menu {
+  position: fixed;
+  z-index: 20;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--dropdown-border);
+  border-radius: var(--dropdown-radius);
+  background: var(--dropdown-surface);
+  color: var(--dropdown-ink);
+  font-size: .875rem;
+  line-height: 1.5;
+  box-shadow: 0 4px 12px #10243a1f;
+}
+.travix-dropdown-menu [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dropdown-gap);
+  padding: 8px var(--dropdown-inset);
+  border-radius: var(--dropdown-radius);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.travix-dropdown-menu [aria-selected="true"] { background: var(--dropdown-selected); }
+.travix-dropdown-menu [role="option"]:hover { background: var(--dropdown-hover); }
+.travix-dropdown-menu [data-active="true"] { outline: 1px solid var(--dropdown-focus); outline-offset: -1px; }
+@media (forced-colors: active) {
+  .travix-dropdown-menu [data-active="true"] { outline-color: Highlight; }
+  .travix-dropdown-menu [aria-selected="true"] { border: 1px solid Highlight; }
+}

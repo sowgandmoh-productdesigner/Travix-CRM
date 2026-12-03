@@ -1,3 +1,4 @@
+import { DropdownControl } from './dropdown-control.jsx';
 import React, { useId, useRef, useState } from 'react';
 import { calendarIcons } from './calendar-icons.js';
 import { libraryValue } from './reference.js';
@@ -42,19 +43,12 @@ function moveMonth(date, amount) {
 }
 
 function MonthHeader({ date, onMove, onMonth }) {
-  const [choosing, setChoosing] = useState(false);
+
   const months = Array.from({ length: 12 }, (_, index) => new Date(date.getFullYear(), index, 1));
   return <header className="calendar-header">
     <div className="calendar-month">
-      <button type="button" aria-expanded={choosing} onClick={() => setChoosing(value => !value)}>
-        {monthText.format(date)}<SpecIcon name="angle-down-small" />
-      </button>
-      {choosing && <select aria-label="Choose month" value={date.getMonth()} onChange={event => {
-        onMonth(months[Number(event.target.value)]);
-        setChoosing(false);
-      }}>
-        {months.map((month, index) => <option key={index} value={index}>{monthText.format(month)}</option>)}
-      </select>}
+      <DropdownControl compact label="Choose month" value={date.getMonth()} onChange={index => onMonth(months[index])}
+        options={months.map((month, index) => ({ value: index, label: monthText.format(month) }))} />
     </div>
     <div className="calendar-nav">
       <button type="button" aria-label="Previous month" onClick={() => onMove(-1)}><SpecIcon name="angle-left-small" /></button>
@@ -157,8 +151,10 @@ export function GhostButtonDemo() {
       <SpecIcon name="plus" />{!iconOnly && <>Button<SpecIcon name="plus" /></>}
     </button>
     <div className="live-controls">
-      <label>Size <select value={size} onChange={event => setSize(event.target.value)}><option value="32">Small</option><option value="40">Medium</option></select></label>
-      <label>Appearance <select value={appearance} onChange={event => setAppearance(event.target.value)}><option value="primary">Primary</option><option value="secondary">Secondary</option></select></label>
+      <label>Size <DropdownControl label="Ghost Button size" value={size} onChange={setSize}
+        options={[{ value: '32', label: 'Small' }, { value: '40', label: 'Medium' }]} /></label>
+      <label>Appearance <DropdownControl label="Ghost Button appearance" value={appearance} onChange={setAppearance}
+        options={[{ value: 'primary', label: 'Primary' }, { value: 'secondary', label: 'Secondary' }]} /></label>
       <label><input type="checkbox" checked={iconOnly} onChange={event => setIconOnly(event.target.checked)} /> Icon only</label>
       <label><input type="checkbox" checked={disabled} onChange={event => setDisabled(event.target.checked)} /> Disabled</label>
     </div>

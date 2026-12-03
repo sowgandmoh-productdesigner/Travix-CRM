@@ -1,3 +1,4 @@
+import { DropdownControl } from './dropdown-control.jsx';
 import React, { useState } from 'react';
 import { libraryValue } from './reference.js';
 import { CalendarDemo, GhostButtonDemo } from './calendar-demo.jsx';
@@ -17,9 +18,8 @@ function ButtonDemo() {
       '--button-height': height + 'px',
     }} disabled={disabled} onClick={() => setActivations(count => count + 1)}>Button</button>
     <div className="live-controls">
-      <label>Size <select aria-label="Button size" value={height} onChange={event => setHeight(event.target.value)}>
-        <option value="32">Small</option><option value="40">Medium</option>
-      </select></label>
+      <label>Size <DropdownControl label="Button size" value={height} onChange={setHeight}
+        options={[{ value: '32', label: 'Small' }, { value: '40', label: 'Medium' }]} /></label>
       <label><input type="checkbox" checked={disabled} onChange={event => setDisabled(event.target.checked)} /> Disabled</label>
     </div>
     <output className="feedback-text" aria-live="polite">{activations > 0 ? 'Activations: ' + activations : ''}</output>

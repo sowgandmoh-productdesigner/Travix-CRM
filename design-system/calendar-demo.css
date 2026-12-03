@@ -35,8 +35,6 @@
 .calendar-header, .calendar-nav, .calendar-footer { display: flex; align-items: center; justify-content: space-between; }
 .calendar-header { height: 40px; padding: 4px 8px; border-radius: 8px; font-size: 12px; line-height: 16px; }
 .calendar-month { position: relative; }
-.calendar-month > button { display: flex; gap: 4px; align-items: center; height: 32px; padding: 0; }
-.calendar-month > select { position: absolute; z-index: 1; inset-inline-start: 0; top: 100%; }
 .calendar-nav { gap: 4px; }
 .calendar-nav > button { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid var(--date-quiet); color: var(--date-muted); }
 .calendar-grid { display: grid; gap: 4px; padding-block: 12px; font-size: 12px; line-height: 16px; }
