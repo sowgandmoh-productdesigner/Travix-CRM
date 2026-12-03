@@ -1,6 +1,17 @@
 import library from './library.json';
 
-export const { components, icons } = library;
+import { calendar, ghostButtons } from './calendar-catalog.js';
+
+export const { icons } = library;
+export const components = [...library.components.map(item => item.name !== 'Buttons' ? item : {
+  ...item,
+  groups: [...item.groups, ghostButtons],
+  specifications: [...item.specifications,
+    'Ghost adds 40 Figma variants across Small and Medium, Primary and Secondary, and text and icon-only forms.',
+    'Default, Hover and Pressed share a transparent background and the same foreground in Figma. Focused adds the outside focus ring. Disabled uses the source foreground for each form and appearance.',
+    'Ghost text buttons are 125 px wide. Icon buttons are 32 or 40 px square. Both have an 8 px radius and use the sourced 24 px icon.',
+  ],
+}), calendar];
 export { tokens } from './reference.js';
 const figma = 'https://www.figma.com/design/2tZGgMLG7P3CGstYNBKZuR/Team-3---CRM-Travel-B2B';
 export const source = id => figma + '?node-id=' + encodeURIComponent(id.replace(':', '-'));

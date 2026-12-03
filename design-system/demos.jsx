@@ -1,5 +1,7 @@
+import { DropdownControl } from './dropdown-control.jsx';
 import React, { useState } from 'react';
 import { libraryValue } from './reference.js';
+import { CalendarDemo, GhostButtonDemo } from './calendar-demo.jsx';
 
 function ButtonDemo() {
   const [height, setHeight] = useState('32');
@@ -16,9 +18,8 @@ function ButtonDemo() {
       '--button-height': height + 'px',
     }} disabled={disabled} onClick={() => setActivations(count => count + 1)}>Button</button>
     <div className="live-controls">
-      <label>Size <select aria-label="Button size" value={height} onChange={event => setHeight(event.target.value)}>
-        <option value="32">Small</option><option value="40">Medium</option>
-      </select></label>
+      <label>Size <DropdownControl label="Button size" value={height} onChange={setHeight}
+        options={[{ value: '32', label: 'Small' }, { value: '40', label: 'Medium' }]} /></label>
       <label><input type="checkbox" checked={disabled} onChange={event => setDisabled(event.target.checked)} /> Disabled</label>
     </div>
     <output className="feedback-text" aria-live="polite">{activations > 0 ? 'Activations: ' + activations : ''}</output>
@@ -54,6 +55,7 @@ function BadgeDemo() {
 }
 
 const demos = {
+  Calendar: [CalendarDemo, 'Open the Date Picker to browse months, select a day, or clear the value.'],
   Buttons: [ButtonDemo, 'Filled Primary button with the optional icons hidden.'],
   Badges: [BadgeDemo, 'Large Blue badge with the icon hidden.'],
   'Text Area': [TextAreaDemo, 'Edit a description and try disabled and read-only behavior. The source preview above shows the original state artwork.'],
@@ -66,5 +68,10 @@ export function LiveDemo({ name }) {
     <h3 style={{ marginTop: 24 }}>Try it live</h3>
     <p className="muted">{description}</p>
     <div className="preview"><div className="stage" id="live-stage"><Demo /></div></div>
+    {name === 'Buttons' && <>
+      <h3 className="preview-spec-heading">Try Ghost Buttons</h3>
+      <p className="muted">Change size and appearance, switch to an icon-only button, or try its disabled state.</p>
+      <div className="preview"><div className="stage"><GhostButtonDemo /></div></div>
+    </>}
   </>;
 }
