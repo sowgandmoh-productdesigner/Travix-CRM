@@ -1,5 +1,5 @@
 import type { MouseEventHandler, ReactNode } from 'react'
-import { Header, Icon, PrimaryButton } from './components'
+import { Header, Icon } from './components'
 import type { Deal, DealTask } from './data'
 import { getDealDueDate, owners, stages } from './prototype-data'
 
@@ -137,7 +137,7 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack }:
       <a href="#sales-pipeline" onClick={onBack}><OverviewIcon name="back" />Back to Pipeline</a>
       {deal && <div>
         <button type="button" aria-disabled="true">Log Activity</button>
-        <PrimaryButton aria-disabled="true">Create Proposal<OverviewIcon name="forward" /></PrimaryButton>
+        <a className="primary" href={`#create-proposal/${encodeURIComponent(deal.id)}`}>Create Proposal<OverviewIcon name="forward" /></a>
       </div>}
     </footer>
   </main>
