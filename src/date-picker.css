@@ -18,5 +18,5 @@
 .date-picker-calendar [aria-pressed=true] { background: var(--color-brand); color: var(--color-on-brand); }
 .date-picker-calendar button:hover:not([aria-pressed=true]), .date-picker-month button:hover, .date-picker-actions button:hover { background: var(--color-border-subtle); }
 .date-picker-actions { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
-.date-picker-actions button { padding: 6px 12px; border-radius: var(--radius-panel); color: var(--color-muted); }
+.date-picker-actions button { padding: 4px 12px; border-radius: var(--radius-panel); color: var(--color-muted); font-size: 14px; line-height: 24px; }
 .date-picker-actions button:first-child { color: var(--color-brand); }

@@ -111,13 +111,13 @@ export function DatePicker({ label, value, onChange, formatValue }: {
     </button>
     {open && <div className="date-picker-panel" id={id + '-panel'} role="dialog" aria-label={`${label} calendar`}>
       <header className="date-picker-month">
-        <label className="date-picker-month-select">
+        <div className="date-picker-month-select">
           <span aria-hidden="true">{monthHeading.format(first)}</span>
           <Icon name="date-picker-month" size={16} />
           <select aria-label="Calendar month" value={month} onChange={event => setActive(moveMonth(active, Number(event.target.value) - month))}>
             {months.map((name, index) => <option key={name} value={index}>{name} {year}</option>)}
           </select>
-        </label>
+        </div>
         <div>
           <button type="button" aria-label="Previous month" onClick={() => setActive(moveMonth(active, -1))}><Icon name="date-picker-previous" size={24} /></button>
           <button type="button" aria-label="Next month" onClick={() => setActive(moveMonth(active, 1))}><Icon name="date-picker-next" size={24} /></button>
