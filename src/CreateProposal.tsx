@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Header, Icon, PrimaryButton } from './components'
+import { DatePicker } from './DatePicker'
 import type { Deal } from './data'
 import './create-proposal.css'
 
 const steps = ['Proposal Details', 'Travel Services', 'Pricing', 'Review']
 const services = [
   ['flights', 'Flights', 'Round-trip flights'],
+  ['transfer', 'Transfers', 'Airport ↔ Hotel'],
   ['hotel', 'Accommodation', '3 nights, 4-star hotel'],
-  ['transfer', 'Airport Transfers', 'To/from hotel & airport'],
   ['group', 'Group Activities', 'Team building'],
   ['insurance', 'Travel Insurance', 'For all travelers'],
   ['support', '24/7 Support', 'During the trip'],
@@ -32,7 +33,7 @@ const cobaltSample = {
   proposalType: 'Corporate Travel',
   validUntil: '2024-11-13',
   selected: ['flights', 'hotel', 'transfer', 'support'] as Service[],
-  introduction: '<p>We’re pleased to present a customized travel proposal for Cobalt Energy’s Executive Leadership Retreat, including round-trip flights, hotel accommodation, airport transfers, and dedicated support during your trip to Banff.</p>',
+  introduction: '<p>We’re pleased to present a customized travel proposal for Cobalt Energy’s Executive Leadership Retreat in Banff, thoughtfully designed to provide a seamless, comfortable, and memorable travel experience for your leadership team. This comprehensive proposal includes round-trip flights, carefully selected hotel accommodation, convenient airport transfers, and dedicated support throughout your journey.</p>',
 }
 
 function ProposalIcon({ name, size = 24 }: { name: string; size?: number }) {
@@ -187,11 +188,7 @@ function ProposalFields({ deal, draft, update }: { deal: Deal; draft?: Partial<P
               <ProposalIcon name="chevron" size={28} />
             </span></label>
             <datalist id="proposal-types"><option value={cobaltSample.proposalType} /></datalist>
-            <label>Valid Until<span className="proposal-field-icon proposal-date">
-              <span aria-hidden="true">{validUntil ? dateLabel.format(new Date(validUntil)) : 'Select a date'}</span>
-              <ProposalIcon name="date-field" size={28} />
-              <input type="date" value={validUntil} onInput={event => update({ validUntil: event.currentTarget.value })} />
-            </span></label>
+            <DatePicker label="Valid Until" value={validUntil} onChange={date => update({ validUntil: date })} formatValue={date => dateLabel.format(date)} />
           </div>
         </div>
       </ProposalCard>
