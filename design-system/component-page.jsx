@@ -9,7 +9,7 @@ const images = new Set(previews);
 const iconNames = new Map(icons.flatMap(group => group.icons.map(([name, id]) => [id, name])));
 // Figma exports the Focus Ring with one pixel of outside stroke on each edge.
 const exportBounds = { '2149:433': [135, 36] };
-const imagePath = node => node.id.replace(':', '-') + '.png';
+const imagePath = node => node.artwork ?? (node.id.replace(':', '-') + '.png');
 const variants = group => group.items.length ? group.items : [group];
 const links = [['preview', 'Preview'], ['variants', 'Variants and states'], ['anatomy', 'Anatomy'], ['usage', 'Usage'], ['accessibility-notes', 'Accessibility']];
 
@@ -21,13 +21,15 @@ function Snapshot({ group, variant }) {
     return <p className="muted">Open this selection in Figma to see the original artwork.</p>;
   }
   const filename = imagePath(exact ? variant : group);
-  const [previewWidth, previewHeight] = (exact ? exportBounds[variant.id] : undefined) ?? [variant.width, variant.height];
+  const outset = crop && /State=Focused/.test(variant.name) && (group.artwork || group.id === '2490:11075') ? 2 : 0;
+  const [previewWidth, previewHeight] = (exact ? exportBounds[variant.id] : undefined) ??
+    [variant.width + outset * 2, variant.height + outset * 2];
   return <figure className="source-figure">
     <span className="snapshot" style={{
       '--width': previewWidth + 'px', '--ratio': previewWidth + '/' + previewHeight,
-      '--sheet': (exact ? 100 : group.width / variant.width * 100) + '%',
-      '--left': (exact ? 0 : -variant.x / variant.width * 100) + '%',
-      '--top': (exact ? 0 : -variant.y / variant.height * 100) + '%',
+      '--sheet': (exact ? 100 : group.width / previewWidth * 100) + '%',
+      '--left': (exact ? 0 : (outset - variant.x) / previewWidth * 100) + '%',
+      '--top': (exact ? 0 : (outset - variant.y) / previewHeight * 100) + '%',
     }}><img src={window.__travixOfflineImages?.[filename] ?? 'figma/' + filename} alt={variant.name + ' as shown in Figma'} /></span>
   </figure>;
 }
@@ -44,11 +46,11 @@ function ComponentPreview({ groups }) {
         <select id="preview-group" value={groupIndex} onChange={event => {
           setGroupIndex(Number(event.target.value));
           setVariantIndex(0);
-        }}>{groups.map((entry, index) => <option key={entry.id} value={index}>{entry.kind === 'example' ? entry.name + ' (example instance)' : (entry.previewLabel ?? entry.name)}</option>)}</select>
+        }}>{groups.map((entry, index) => <option key={entry.artwork ?? entry.id} value={index}>{entry.kind === 'example' ? entry.name + ' (example instance)' : (entry.previewLabel ?? entry.name)}</option>)}</select>
       </div>
       <div><label htmlFor="preview-variant">Variant or state</label>
         <select id="preview-variant" value={variantIndex} onChange={event => setVariantIndex(Number(event.target.value))}>
-          {variants(group).map((entry, index) => <option key={entry.id} value={index}>{entry.kind === 'example' ? entry.name + ' (example instance)' : (entry.previewLabel ?? entry.name)}</option>)}
+          {variants(group).map((entry, index) => <option key={entry.artwork ?? entry.id} value={index}>{entry.kind === 'example' ? entry.name + ' (example instance)' : (entry.previewLabel ?? entry.name)}</option>)}
         </select>
       </div>
     </div>
