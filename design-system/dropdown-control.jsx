@@ -9,6 +9,8 @@ const tokens = {
   '--dropdown-radius': length('39:304', 8),
   '--dropdown-inset': length('38:179', 16),
   '--dropdown-gap': length('40:497', 8),
+  '--dropdown-option-gap': length('40:498', 4),
+  '--dropdown-menu-padding': length('38:176', 4),
   '--dropdown-surface': token('2064:5701', '#fff'),
   '--dropdown-border': token('13:110', '#e5e5e5'),
   '--dropdown-ink': token('13:139', '#171717'),

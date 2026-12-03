@@ -37,7 +37,9 @@
   z-index: 20;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px;
+  display: grid;
+  row-gap: var(--dropdown-option-gap);
+  padding: var(--dropdown-menu-padding);
   border: 1px solid var(--dropdown-border);
   border-radius: var(--dropdown-radius);
   background: var(--dropdown-surface);
