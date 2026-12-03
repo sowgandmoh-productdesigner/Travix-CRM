@@ -39,6 +39,7 @@ export function DatePicker({ label, value, onChange, formatValue }: {
   const field = useRef<HTMLButtonElement>(null)
   const focusDay = useRef(false)
   const [open, setOpen] = useState(false)
+  const [activeMonth, setActiveMonth] = useState<number | null>(null)
   const [active, setActive] = useState(todayDate)
   const today = todayDate()
   const year = active.getUTCFullYear()
@@ -47,10 +48,41 @@ export function DatePicker({ label, value, onChange, formatValue }: {
   const days = Array.from({ length: 42 }, (_, index) => calendarDate(year, month, 1 - first.getUTCDay() + index))
   const chosen = value ? new Date(value + 'T00:00:00Z') : null
 
+  function chooseMonth(index: number) {
+    setActive(moveMonth(active, index - month))
+    setActiveMonth(null)
+  }
+
+  function handleMonthKey(event: KeyboardEvent<HTMLButtonElement>) {
+    const { key } = event
+    if (key === 'Escape' && activeMonth !== null) {
+      event.stopPropagation()
+      event.preventDefault()
+      setActiveMonth(null)
+    } else if (key === 'Enter' || key === ' ') {
+      event.preventDefault()
+      if (activeMonth === null) setActiveMonth(month)
+      else chooseMonth(activeMonth)
+    } else if (key === 'Home' || key === 'End' || key === 'ArrowDown' || key === 'ArrowUp') {
+      event.preventDefault()
+      if (key === 'Home' || key === 'End') setActiveMonth(key === 'Home' ? 0 : months.length - 1)
+      else setActiveMonth(activeMonth === null ? month : Math.max(0, Math.min(months.length - 1, activeMonth + (key === 'ArrowDown' ? 1 : -1))))
+    } else if (activeMonth !== null && key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      const match = months.findIndex(name => name.toLowerCase().startsWith(key.toLowerCase()))
+      if (match >= 0) {
+        event.preventDefault()
+        setActiveMonth(match)
+      }
+    }
+  }
+
   useEffect(() => {
     if (!open) return
     function dismiss(event: PointerEvent) {
-      if (!event.composedPath().includes(root.current as EventTarget)) setOpen(false)
+      if (!event.composedPath().includes(root.current as EventTarget)) {
+        setActiveMonth(null)
+        setOpen(false)
+      }
     }
     document.addEventListener('pointerdown', dismiss)
     return () => document.removeEventListener('pointerdown', dismiss)
@@ -61,6 +93,10 @@ export function DatePicker({ label, value, onChange, formatValue }: {
     focusDay.current = false
     root.current?.querySelector<HTMLButtonElement>(`[data-date="${iso(active)}"]`)?.focus({ preventScroll: true })
   }, [open, active])
+
+  useEffect(() => {
+    if (activeMonth !== null) root.current?.querySelector('[data-month-active=true]')?.scrollIntoView({ block: 'nearest' })
+  }, [activeMonth])
 
   function openCalendar() {
     if (open) {
@@ -73,6 +109,7 @@ export function DatePicker({ label, value, onChange, formatValue }: {
   }
 
   function close() {
+    setActiveMonth(null)
     setOpen(false)
     field.current?.focus({ preventScroll: true })
   }
@@ -112,13 +149,20 @@ export function DatePicker({ label, value, onChange, formatValue }: {
     {open && <div className="date-picker-panel" id={id + '-panel'} role="dialog" aria-label={`${label} calendar`}>
       <header className="date-picker-month">
         <div className="date-picker-month-select">
-          <span aria-hidden="true">{monthHeading.format(first)}</span>
-          <Icon name="date-picker-month" size={16} />
-          <select aria-label="Calendar month" value={month} onChange={event => setActive(moveMonth(active, Number(event.target.value) - month))}>
-            {months.map((name, index) => <option key={name} value={index}>{name} {year}</option>)}
-          </select>
+          <button type="button" className="date-picker-month-trigger" role="combobox"
+            aria-label="Calendar month" aria-describedby={id + '-month-value'} aria-expanded={activeMonth !== null}
+            aria-controls={id + '-months'} aria-activedescendant={activeMonth === null ? undefined : id + '-month-' + activeMonth}
+            onClick={() => setActiveMonth(activeMonth === null ? month : null)} onKeyDown={handleMonthKey} onBlur={() => setActiveMonth(null)}>
+            <span id={id + '-month-value'}>{monthHeading.format(first)}</span>
+            <Icon name="date-picker-month" size={16} />
+          </button>
+          <div id={id + '-months'} role="listbox" aria-label="Calendar month" className="pipeline-option-list date-picker-month-options" hidden={activeMonth === null}>
+            {months.map((name, index) => <div key={name} id={id + '-month-' + index} role="option" aria-selected={month === index}
+              data-active={activeMonth === index} data-month-active={activeMonth === index}
+              onMouseDown={event => event.preventDefault()} onClick={() => chooseMonth(index)}>{name} {year}</div>)}
+          </div>
         </div>
-        <div>
+        <div className="date-picker-month-navigation">
           <button type="button" aria-label="Previous month" onClick={() => setActive(moveMonth(active, -1))}><Icon name="date-picker-previous" size={24} /></button>
           <button type="button" aria-label="Next month" onClick={() => setActive(moveMonth(active, 1))}><Icon name="date-picker-next" size={24} /></button>
         </div>
