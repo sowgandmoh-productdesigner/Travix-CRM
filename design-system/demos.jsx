@@ -3,12 +3,8 @@ import React, { useState } from 'react';
 import { libraryValue } from './reference.js';
 import { CalendarDemo, GhostButtonDemo } from './calendar-demo.jsx';
 
-function ButtonDemo() {
-  const [height, setHeight] = useState('32');
-  const [disabled, setDisabled] = useState(false);
-  const [activations, setActivations] = useState(0);
-  return <>
-    <button className="live-button" style={{
+export function PrimaryButton({ height = '32', disabled = false, showFocus = false, onClick }) {
+  return <button type="button" className="live-button" data-focus-example={showFocus || undefined} style={{
       '--button-default': libraryValue('VariableID:2107:1417'),
       '--button-hover': libraryValue('VariableID:2107:1418'),
       '--button-pressed': libraryValue('VariableID:2107:1419'),
@@ -16,7 +12,17 @@ function ButtonDemo() {
       '--button-label': libraryValue('VariableID:2107:1427'),
       '--button-focus-ring': libraryValue('VariableID:2132:1024'),
       '--button-height': height + 'px',
-    }} disabled={disabled} onClick={() => setActivations(count => count + 1)}>Button</button>
+      '--button-radius': libraryValue('VariableID:39:304') + 'px',
+      '--button-focused': libraryValue('VariableID:2107:1420'),
+    }} disabled={disabled} onClick={onClick}>Button</button>;
+}
+
+function ButtonDemo() {
+  const [height, setHeight] = useState('32');
+  const [disabled, setDisabled] = useState(false);
+  const [activations, setActivations] = useState(0);
+  return <>
+    <PrimaryButton height={height} disabled={disabled} onClick={() => setActivations(count => count + 1)} />
     <div className="live-controls">
       <label>Size <DropdownControl label="Button size" value={height} onChange={setHeight}
         options={[{ value: '32', label: 'Small' }, { value: '40', label: 'Medium' }]} /></label>
@@ -56,7 +62,7 @@ function BadgeDemo() {
 
 const demos = {
   Calendar: [CalendarDemo, 'Open the Date Picker to browse months, select a day, or clear the value.'],
-  Buttons: [ButtonDemo, 'Filled Primary button with the optional icons hidden.'],
+  Buttons: [ButtonDemo, 'Filled Primary button with the optional icons hidden. Tab to the Button to see its keyboard focus ring.'],
   Badges: [BadgeDemo, 'Large Blue badge with the icon hidden.'],
   'Text Area': [TextAreaDemo, 'Edit a description and try disabled and read-only behavior. The source preview above shows the original state artwork.'],
 };

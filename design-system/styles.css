@@ -81,10 +81,23 @@ input[type="search"], select { width: 100%; border: 1px solid #cad5e4; backgroun
 .live-form small { color: #737373; }
 .live-form textarea { font-size: 12px; line-height: 16px; resize: vertical; min-height: 154px; }
 .live-form .counter { display: flex; gap: 6px; justify-content: space-between; font-size: 10px; line-height: 12px; }
-.live-button { border: 0; background: var(--button-default); color: var(--button-label); border-radius: 8px; font-size: 14px; line-height: 24px; font-weight: 500; height: var(--button-height); padding: 0 12px; cursor: pointer; }
+.live-button { position: relative; width: 125px; border: 0; background: var(--button-default); color: var(--button-label); border-radius: var(--button-radius); font-size: 14px; line-height: 24px; font-weight: 500; height: var(--button-height); padding: 0 12px; cursor: pointer; }
 .live-button:hover { background: var(--button-hover); }
 .live-button:active { background: var(--button-pressed); }
-.live-button:focus-visible { outline: 1px solid var(--button-focus-ring); outline-offset: 1px; }
+.live-button:is(:focus-visible, [data-focus-example]) { outline: none; }
+.live-button:is(:focus-visible, [data-focus-example]):not(:hover, :active),
+.live-button[data-focus-example] { background: var(--button-focused); }
+.live-button:is(:focus-visible, [data-focus-example])::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 1px solid var(--button-focus-ring);
+  border-radius: calc(var(--button-radius) + 1px);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .live-button:is(:focus-visible, [data-focus-example])::after { border-color: Highlight; }
+}
 .live-button:disabled { background: var(--button-disabled); cursor: default; }
 .live-badge { display: inline-grid; place-items: center; padding: 4px 8px; border-radius: 12px; background: #eff6ff; color: #2563eb; font-size: 12px; line-height: 16px; }
 .live-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
