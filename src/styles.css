@@ -146,7 +146,7 @@ summary::-webkit-details-marker { display: none; }
 #sales-pipeline { container-name: sales-pipeline; }
 :is(#dashboard, #sales-pipeline) .page-header { align-items: center; flex-flow: row wrap; }
 :is(#dashboard, #sales-pipeline) .header-actions { max-width: 100%; flex-wrap: wrap; }
-:is(#dashboard, #sales-pipeline) .search { width: 352px; max-width: 100%; height: 40px; padding-inline: 12px 4px; border-color: color-mix(in srgb, var(--color-ink-secondary) 40%, transparent); }
+:is(#dashboard, #sales-pipeline) .search { width: 352px; max-width: 100%; height: 40px; padding-inline: 12px 4px; }
 :is(#dashboard, #sales-pipeline) .notifications summary { width: 44px; height: 44px; }
 :is(#dashboard, #sales-pipeline) .metric { padding-block: 7px; }
 #dashboard .panel h2 { min-width: 0; line-height: 24px; overflow-wrap: anywhere; }
@@ -305,8 +305,9 @@ summary::-webkit-details-marker { display: none; }
 .drawer-contact-role { display: block; margin-top: 4px; color: var(--color-muted); font-size: 12px; line-height: 16px; font-weight: 400; }
 .drawer-owner { gap: 8px; font: 700 var(--text-body)/var(--text-body--line-height) var(--font-sans); }
 .drawer-owner .owner-avatar { font-weight: 400; }
+.drawer-next-section, .drawer-next { inline-size: 100%; min-inline-size: 0; }
 .drawer-next-section h3 { margin-bottom: 8px; }
-.drawer-next { display: grid; gap: 4px; padding: 8px; background: var(--color-info-surface); border-radius: var(--radius-panel); color: var(--color-info); }
+.drawer-next { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px; background: var(--color-info-surface); border-radius: var(--radius-panel); color: var(--color-info); overflow-wrap: anywhere; }
 .drawer-next-stage { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height: 24px; }
 .drawer-next p { color: #6588fa; }
 .drawer-activity-section { padding: 24px 16px; }
