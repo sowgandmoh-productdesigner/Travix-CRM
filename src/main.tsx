@@ -4,6 +4,7 @@ import '@fontsource-variable/inter'
 import { Dashboard } from './Dashboard'
 import './styles.css'
 import './deal-details.css'
+import './motion.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

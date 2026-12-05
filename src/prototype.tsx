@@ -77,7 +77,7 @@ function PipelineSelect({ label, value, onChange, leadingControl, options }: {
       <Icon name="pipeline-angle-down" size={20} />
     </button>
     <div className="pipeline-filter-icon">{leadingControl ?? <Icon name="pipeline-filter" size={20} />}</div>
-    <div ref={list} id={listId} role="listbox" aria-label={label} className="pipeline-option-list" hidden={!open}>
+    <div ref={list} id={listId} role="listbox" aria-label={label} className="pipeline-option-list" hidden={!open} inert={!open}>
       {options.map((option, index) => <div key={option} id={optionId(index)} role="option" aria-selected={value === option}
         data-active={active === index} onMouseDown={event => event.preventDefault()} onClick={() => choose(index)}>{option}</div>)}
     </div>
@@ -85,7 +85,7 @@ function PipelineSelect({ label, value, onChange, leadingControl, options }: {
 }
 
 function PipelineDealCard({ deal, onDetails }: { deal: Deal; onDetails: (deal: Deal) => void }) {
-  return <button type="button" className="surface pipeline-deal" onClick={() => onDetails(deal)} aria-label={`View details for ${deal.company}`}>
+  return <button type="button" className="surface pipeline-deal" data-deal-id={deal.id} onClick={() => onDetails(deal)} aria-label={`View details for ${deal.company}`}>
     <span className="pipeline-deal-tags flex justify-between">
       {deal.travelType && <span className="pipeline-tag">{deal.travelType}</span>}
       {deal.priority && <span className="pipeline-priority ml-auto" data-priority={deal.priority}>{deal.priority}</span>}

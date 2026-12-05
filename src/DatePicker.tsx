@@ -146,7 +146,7 @@ export function DatePicker({ label, value, onChange, formatValue }: {
       <span id={id + '-value'}>{chosen ? formatValue?.(chosen) ?? value.slice(5).replace('-', '/') + '/' + value.slice(0, 4) : 'MM/DD/YYYY'}</span>
       <Icon name="date-picker-calendar" size={28} />
     </button>
-    {open && <div className="date-picker-panel" id={id + '-panel'} role="dialog" aria-label={`${label} calendar`}>
+    <div className="date-picker-panel" id={id + '-panel'} role="dialog" aria-label={`${label} calendar`} hidden={!open} inert={!open}>
       <header className="date-picker-month">
         <div className="date-picker-month-select">
           <button type="button" className="date-picker-month-trigger" role="combobox"
@@ -156,7 +156,7 @@ export function DatePicker({ label, value, onChange, formatValue }: {
             <span id={id + '-month-value'}>{monthHeading.format(first)}</span>
             <Icon name="date-picker-month" size={16} />
           </button>
-          <div id={id + '-months'} role="listbox" aria-label="Calendar month" className="pipeline-option-list date-picker-month-options" hidden={activeMonth === null}>
+          <div id={id + '-months'} role="listbox" aria-label="Calendar month" className="pipeline-option-list date-picker-month-options" hidden={activeMonth === null} inert={activeMonth === null}>
             {months.map((name, index) => <div key={name} id={id + '-month-' + index} role="option" aria-selected={month === index}
               data-active={activeMonth === index} data-month-active={activeMonth === index}
               onMouseDown={event => event.preventDefault()} onClick={() => chooseMonth(index)}>{name} {year}</div>)}
@@ -180,6 +180,6 @@ export function DatePicker({ label, value, onChange, formatValue }: {
         <button type="button" onClick={() => select(iso(today))}>Today</button>
         <button type="button" onClick={() => select('')}>Clear</button>
       </footer>
-    </div>}
+    </div>
   </div>
 }

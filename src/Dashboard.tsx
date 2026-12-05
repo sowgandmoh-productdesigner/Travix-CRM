@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Badge, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
 import { deals, type DashboardDeal, type Deal } from './data'
 import { DealPanel, SalesPipeline, type PipelinePreferences } from './prototype'
@@ -23,6 +23,7 @@ export function Dashboard() {
   const [createStage, setCreateStage] = useState('New Inquiry')
   const [formError, setFormError] = useState('')
   const details = useRef<HTMLDialogElement>(null)
+  const boardMove = useRef<{ selector: string; before: DOMRect } | null>(null)
   const detailTrigger = useRef<HTMLElement>(null)
   const pipelineBoardPosition = useRef(0)
   const pipelinePagePosition = useRef(0)
@@ -84,6 +85,27 @@ export function Dashboard() {
     return () => window.removeEventListener('scroll', rememberPosition)
   }, [isPipeline])
 
+  useLayoutEffect(() => {
+    const move = boardMove.current
+    boardMove.current = null
+    const timing = getComputedStyle(document.documentElement)
+    const duration = parseFloat(timing.getPropertyValue('--crm-motion-drawer'))
+    if (!duration || typeof Element.prototype.animate !== 'function') return
+
+    const options = { duration, easing: timing.getPropertyValue('--crm-motion-ease').trim() }
+    details.current?.querySelector('.drawer-next')?.animate([{ opacity: .85 }, { opacity: 1 }], options)
+
+    if (!move) return
+    const card = document.querySelector(move.selector)
+    const board = card?.closest('.pipeline-board-scroll')?.getBoundingClientRect()
+    if (!card || !board) return
+    const after = card.getBoundingClientRect()
+    if ([move.before, after].some(rect => rect.right <= board.left || rect.left >= board.right)) return
+    const x = move.before.left - after.left
+    const y = move.before.top - after.top
+    if (x || y) card.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], options)
+  }, [progressByDeal])
+
   const matches = (deal: Deal) => [deal.company, deal.opportunity].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))
   const rows = [...deals, ...added].filter(matches)
   const taskRows = deals.filter(matches)
@@ -124,6 +146,11 @@ export function Dashboard() {
   }
 
   function moveDeal(deal: Deal, stage: PipelineStage) {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const selector = `#sales-pipeline .pipeline-deal[data-deal-id="${CSS.escape(deal.id)}"]`
+      const card = document.querySelector(selector)
+      if (card) boardMove.current = { selector, before: card.getBoundingClientRect() }
+    }
     setProgressByDeal(previous => {
       const current = previous[deal.id]
       if ((current?.stage ?? deal.stage) !== deal.stage) return previous
