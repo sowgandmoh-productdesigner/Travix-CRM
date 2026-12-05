@@ -3,13 +3,11 @@ import React, { useState } from 'react';
 import { guidance } from './guidance.js';
 import { icons, source } from './model.js';
 import { Intro, Section, Table } from './shared.jsx';
-import { LiveDemo } from './demos.jsx';
+import { LiveDemo, PrimaryButton } from './demos.jsx';
 import previews from 'virtual:figma-previews';
 
 const images = new Set(previews);
 const iconNames = new Map(icons.flatMap(group => group.icons.map(([name, id]) => [id, name])));
-// Figma exports the Focus Ring with one pixel of outside stroke on each edge.
-const exportBounds = { '2149:433': [135, 36] };
 const imagePath = node => node.artwork ?? (node.id.replace(':', '-') + '.png');
 const variants = group => group.items.length ? group.items : [group];
 const links = [['preview', 'Preview'], ['variants', 'Variants and states'], ['anatomy', 'Anatomy'], ['usage', 'Usage'], ['accessibility-notes', 'Accessibility']];
@@ -23,8 +21,7 @@ function Snapshot({ group, variant }) {
   }
   const filename = imagePath(exact ? variant : group);
   const outset = crop && /State=Focused/.test(variant.name) && (group.artwork || group.id === '2490:11075') ? 2 : 0;
-  const [previewWidth, previewHeight] = (exact ? exportBounds[variant.id] : undefined) ??
-    [variant.width + outset * 2, variant.height + outset * 2];
+  const [previewWidth, previewHeight] = [variant.width + outset * 2, variant.height + outset * 2];
   return <figure className="source-figure">
     <span className="snapshot" style={{
       '--width': previewWidth + 'px', '--ratio': previewWidth + '/' + previewHeight,
@@ -60,7 +57,7 @@ function ComponentPreview({ groups }) {
           }))} />
       </div>
     </div>
-    <div id="preview-stage" className="stage"><Snapshot group={group} variant={variant} /></div>
+    <div id="preview-stage" className="stage">{variant.id === '2149:433' ? <PrimaryButton showFocus /> : <Snapshot group={group} variant={variant} />}</div>
     <p className="preview-footer"><a id="preview-source" href={source(variant.id)}>View selected node in Figma</a></p>
   </div>;
 }
