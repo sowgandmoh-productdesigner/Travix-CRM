@@ -44,7 +44,8 @@ button, summary { cursor: pointer; }
 /* Search Small and Button Medium share the 40px Design System height. */
 .header-actions > :is(.search, .primary), .header-actions > .notifications > summary { block-size: 40px; }
 .search { min-width: 0; width: 337px; gap: 8px; padding-left: 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
-.search input { width: 100%; min-width: 0; outline: none; font-size: 16px; text-overflow: ellipsis; }
+/* Travix Body/XXS */
+.search input { width: 100%; min-width: 0; outline: none; font-size: 10px; line-height: 12px; text-overflow: ellipsis; }
 .search:focus-within { outline: 2px solid var(--color-info); }
 .search input::placeholder { color: var(--color-muted); opacity: 1; }
 .notifications { position: relative; }
@@ -220,7 +221,7 @@ summary::-webkit-details-marker { display: none; }
 @container sales-pipeline (width >= 540px) {
   #sales-pipeline .header-actions { gap: 16px; }
 }
-.pipeline-search-icon { flex: none; width: 28px; height: 28px; background: var(--pipeline-text-tertiary); mask: url(/figma/d2bf5.svg) center / contain no-repeat; }
+.pipeline-search-icon { flex: none; width: 20px; height: 20px; background: var(--pipeline-text-tertiary); mask: url(/figma/d2bf5.svg) center / contain no-repeat; }
 #sales-pipeline .search:focus-within .pipeline-search-icon { background: var(--color-brand); }
 #sales-pipeline .page-header .primary { font-size: var(--text-body); line-height: 24px; }
 #sales-pipeline .page-header .primary:focus-visible { background: var(--color-brand); }
