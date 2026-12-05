@@ -21,6 +21,7 @@
   background: var(--date-surface);
   font-size: 16px;
 }
+.calendar-picker .calendar-field:is(:focus, [aria-expanded="true"]) { border-color: var(--date-focus); }
 .calendar-field [data-placeholder="true"], .calendar-field .calendar-icon { color: var(--date-disabledSecondary); }
 .calendar-icon { display: inline-block; flex: none; background: currentColor; mask-position: center; mask-repeat: no-repeat; mask-size: contain; }
 .calendar-panel {
