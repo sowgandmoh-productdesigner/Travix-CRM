@@ -1,0 +1,112 @@
+.date-picker-panel[hidden],
+.pipeline-option-list[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --crm-motion-feedback: 140ms;
+    --crm-motion-popover: 170ms;
+    --crm-motion-modal: 200ms;
+    --crm-motion-drawer: 250ms;
+    --crm-motion-ease: cubic-bezier(.2, .65, .3, 1);
+  }
+
+  :where(button, .nav-item, .details-link, .deal-overview-footer a, .notifications summary,
+      .pipeline-scope summary, .pipeline-option-list [role=option], .pipeline-tab-icon,
+      .pipeline-search-icon, .proposal-service, .badge) {
+    transition: background-color var(--crm-motion-feedback) var(--crm-motion-ease),
+      border-color var(--crm-motion-feedback) var(--crm-motion-ease),
+      color var(--crm-motion-feedback) var(--crm-motion-ease),
+      box-shadow var(--crm-motion-feedback) var(--crm-motion-ease),
+      outline-color var(--crm-motion-feedback) var(--crm-motion-ease);
+  }
+
+  :where(.search, .modal input, .proposal-fields input, .proposal-editor-content,
+      .proposal-service input, .deal-overview-activity input) {
+    transition: background-color var(--crm-motion-feedback) var(--crm-motion-ease),
+      border-color var(--crm-motion-feedback) var(--crm-motion-ease),
+      outline-color var(--crm-motion-feedback) var(--crm-motion-ease);
+  }
+
+  :is(.pipeline-option-list, .date-picker-panel) {
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity var(--crm-motion-popover) var(--crm-motion-ease),
+      translate var(--crm-motion-popover) var(--crm-motion-ease);
+    transition: opacity var(--crm-motion-popover) var(--crm-motion-ease),
+      translate var(--crm-motion-popover) var(--crm-motion-ease),
+      display var(--crm-motion-popover) allow-discrete;
+  }
+
+  :is(.pipeline-option-list, .date-picker-panel)[hidden] {
+    opacity: 0;
+    translate: 0 -4px;
+    pointer-events: none;
+  }
+
+  @starting-style {
+    :is(.pipeline-option-list, .date-picker-panel):not([hidden]) { opacity: 0; translate: 0 -4px; }
+  }
+
+  :is(.notifications, .pipeline-scope)::details-content {
+    transition: content-visibility var(--crm-motion-popover) allow-discrete;
+  }
+
+  :is(.notifications > p, .pipeline-scope-menu) {
+    opacity: 0;
+    translate: 0 -4px;
+    pointer-events: none;
+    transition: opacity var(--crm-motion-popover) var(--crm-motion-ease),
+      translate var(--crm-motion-popover) var(--crm-motion-ease);
+  }
+
+  .notifications[open] > p,
+  .pipeline-scope[open] > .pipeline-scope-menu {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+  }
+
+  @starting-style {
+    .notifications[open] > p,
+    .pipeline-scope[open] > .pipeline-scope-menu { opacity: 0; translate: 0 -4px; }
+  }
+
+  :is(dialog.modal, dialog.deal-drawer) {
+    --dialog-motion: var(--crm-motion-modal);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dialog-motion) var(--crm-motion-ease),
+      translate var(--dialog-motion) var(--crm-motion-ease),
+      scale var(--dialog-motion) var(--crm-motion-ease);
+    transition: opacity var(--dialog-motion) var(--crm-motion-ease),
+      translate var(--dialog-motion) var(--crm-motion-ease),
+      scale var(--dialog-motion) var(--crm-motion-ease),
+      overlay var(--dialog-motion) allow-discrete,
+      display var(--dialog-motion) allow-discrete;
+  }
+
+  dialog.modal { scale: .985; }
+  dialog.deal-drawer { --dialog-motion: var(--crm-motion-drawer); translate: 100% 0; }
+  :is(dialog.modal, dialog.deal-drawer)[open] { opacity: 1; translate: 0 0; scale: 1; pointer-events: auto; }
+  :is(dialog.modal, dialog.deal-drawer)::backdrop {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dialog-motion) var(--crm-motion-ease), overlay var(--dialog-motion) allow-discrete,
+      display var(--dialog-motion) allow-discrete;
+  }
+  :is(dialog.modal, dialog.deal-drawer)[open]::backdrop { opacity: 1; pointer-events: auto; }
+
+  @starting-style {
+    dialog.modal[open] { opacity: 0; scale: .985; }
+    dialog.deal-drawer[open] { opacity: 0; translate: 100% 0; }
+    :is(dialog.modal, dialog.deal-drawer)[open]::backdrop { opacity: 0; }
+  }
+
+  #dashboard { animation: crm-dashboard-entry var(--crm-motion-feedback) var(--crm-motion-ease); }
+  #sales-pipeline, #deal-details, #create-proposal {
+    animation: crm-page-entry var(--crm-motion-feedback) var(--crm-motion-ease);
+  }
+
+  @keyframes crm-dashboard-entry { from { opacity: .96; } }
+  @keyframes crm-page-entry { from { opacity: .96; } }
+}
