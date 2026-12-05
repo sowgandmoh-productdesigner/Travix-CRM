@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { metrics, navigation, pipeline, type Deal } from './data'
 
 export function Icon({ name, size }: { name: string; size: number }) {
@@ -24,12 +24,13 @@ export function Disclosure({ className, label, children, summary }: { className:
     event.currentTarget.open = false
     event.currentTarget.querySelector('summary')?.focus()
   }}>
-    <summary className={className === 'profile' ? 'flex items-center' : 'grid place-items-center'} aria-label={label}>{summary}</summary>
+    <summary className="grid place-items-center" aria-label={label}>{summary}</summary>
     {children}
   </details>
 }
 
 export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline }: { collapsed: boolean; toggle: () => void; current: string; onUnavailable: (label: string) => void; isPipeline: boolean }) {
+  const [profileSelected, setProfileSelected] = useState(false)
   const activeId = isPipeline ? current : 'dashboard'
 
   return <aside className="sidebar flex flex-col" data-collapsed={collapsed}>
@@ -48,9 +49,12 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline 
           : <button className={style} key={label} type="button" aria-label={label} title={label} onClick={() => onUnavailable(label)}>{content}</button>
       })}
     </nav>
-    <Disclosure className="profile" label="Profile" summary={<><div className="avatar"><img src="/figma/93c25.png" alt="" /></div><span>Name</span><div className="profile-closed"><Icon name="dashboard-profile-chevron" size={20} /></div><div className="profile-open"><Icon name="58e06" size={20} /></div></>}>
-      <p className="profile-popover">Name · Travel CRM</p>
-    </Disclosure>
+    <button type="button" className="profile flex items-center text-left" aria-label="Profile" aria-pressed={profileSelected}
+      onClick={() => setProfileSelected(selected => !selected)}>
+      <span className="avatar"><img src="/figma/93c25.png" alt="" /></span>
+      <span className="profile-name">Name</span>
+      <Icon name={profileSelected ? '58e06' : 'dashboard-profile-chevron'} size={20} />
+    </button>
   </aside>
 }
 
