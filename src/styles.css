@@ -41,12 +41,17 @@ button, summary { cursor: pointer; }
 .page-header > div:first-child { align-self: flex-start; }
 .page-header h1 { font-size: var(--text-page-title); font-weight: 700; line-height: var(--text-page-title--line-height); margin-bottom: 4px; }
 .page-header p, figcaption { color: var(--color-muted); }
-.search { min-width: 0; width: 337px; height: 56px; gap: 8px; padding-left: 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
-.search input { width: 100%; min-width: 0; outline: none; font-size: 16px; text-overflow: ellipsis; }
+/* Search Small and Button Medium share the 40px Design System height. */
+.header-actions > :is(.search, .primary), .header-actions > .notifications > summary { block-size: 40px; }
+/* Travix Label/MD size for the shared New Opportunity action. */
+.header-actions > .primary { font-size: var(--text-body); }
+.search { min-width: 0; width: 337px; gap: 8px; padding-left: 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
+/* Travix Body/XXS */
+.search input { width: 100%; min-width: 0; outline: none; font-size: 10px; line-height: 12px; text-overflow: ellipsis; }
 .search:focus-within { outline: 2px solid var(--color-info); }
 .search input::placeholder { color: var(--color-muted); opacity: 1; }
 .notifications { position: relative; }
-.notifications summary { width: 40px; height: 40px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 50%; }
+.notifications summary { width: 40px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 50%; }
 .notifications p { top: calc(100% + 8px); right: 0; }
 summary::-webkit-details-marker { display: none; }
 .primary { min-height: 40px; padding: 8px 12px; border-radius: var(--radius-panel); background: var(--color-brand); color: var(--color-on-brand); font-size: 16px; font-weight: 500; }
@@ -127,7 +132,7 @@ summary::-webkit-details-marker { display: none; }
   .sidebar[data-collapsed=true] .sidebar-heading .brand strong { display: block; }
   .dashboard { padding: 4px 12px 24px; }
   .header-actions { width: 100%; flex-wrap: wrap; gap: 8px; }
-  .search { width: auto; flex: 1 1 220px; height: 44px; }
+  .search { width: auto; flex: 1 1 220px; }
   .panel { padding: 12px; }
 }
 @media (max-width: 400px) {
@@ -146,8 +151,8 @@ summary::-webkit-details-marker { display: none; }
 #sales-pipeline { container-name: sales-pipeline; }
 :is(#dashboard, #sales-pipeline) .page-header { align-items: center; flex-flow: row wrap; }
 :is(#dashboard, #sales-pipeline) .header-actions { max-width: 100%; flex-wrap: wrap; }
-:is(#dashboard, #sales-pipeline) .search { width: 352px; max-width: 100%; height: 40px; padding-inline: 12px 4px; border-color: color-mix(in srgb, var(--color-ink-secondary) 40%, transparent); }
-:is(#dashboard, #sales-pipeline) .notifications summary { width: 44px; height: 44px; }
+:is(#dashboard, #sales-pipeline) .search { width: 352px; max-width: 100%; padding-inline: 12px 4px; }
+:is(#dashboard, #sales-pipeline) .notifications summary { width: 44px; }
 :is(#dashboard, #sales-pipeline) .metric { padding-block: 7px; }
 #dashboard .panel h2 { min-width: 0; line-height: 24px; overflow-wrap: anywhere; }
 #dashboard .panel header > a { flex: none; }
@@ -218,9 +223,9 @@ summary::-webkit-details-marker { display: none; }
 @container sales-pipeline (width >= 540px) {
   #sales-pipeline .header-actions { gap: 16px; }
 }
-.pipeline-search-icon { flex: none; width: 28px; height: 28px; background: var(--pipeline-text-tertiary); mask: url(/figma/d2bf5.svg) center / contain no-repeat; }
+.pipeline-search-icon { flex: none; width: 20px; height: 20px; background: var(--pipeline-text-tertiary); mask: url(/figma/d2bf5.svg) center / contain no-repeat; }
 #sales-pipeline .search:focus-within .pipeline-search-icon { background: var(--color-brand); }
-#sales-pipeline .page-header .primary { font-size: var(--text-body); line-height: 24px; }
+#sales-pipeline .page-header .primary { line-height: 24px; }
 #sales-pipeline .page-header .primary:focus-visible { background: var(--color-brand); }
 #sales-pipeline .page-header .primary:enabled:active { background: var(--pipeline-primary-pressed); }
 #sales-pipeline .page-header .primary:disabled { background: var(--color-brand-surface); }
@@ -289,33 +294,37 @@ summary::-webkit-details-marker { display: none; }
 .deal-drawer[open] { display: flex; flex-direction: column; }
 .deal-drawer::backdrop { background: rgb(180 180 180 / 40%); }
 .drawer-header, .drawer-actions { flex: none; }
-.drawer-header { padding-bottom: 8px; box-shadow: inset 0 -1px var(--color-border); }
-.drawer-header-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.drawer-header { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding: 0 4px 8px; }
+.drawer-header::after { position: absolute; inset: auto 4px 0; height: 1px; background: var(--color-border); content: ''; }
+.drawer-header-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
 .drawer-stage { border-radius: 12px; }
 .drawer-close { width: 20px; height: 20px; }
-.drawer-header h2 { margin-block: 12px 8px; font-size: 24px; line-height: 32px; font-weight: 700; }
+.drawer-header h2 { font-size: 24px; line-height: 32px; font-weight: 700; }
 .drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.drawer-facts, .drawer-next-section, .drawer-extra { padding: 16px; }
-.drawer-facts { border-bottom: 1px solid var(--color-border); }
+.drawer-extra { padding: 16px; }
+.drawer-facts { padding: 16px 4px; border-bottom: 1px solid var(--color-border); }
 .drawer-body h3 { font-weight: 700; }
-.drawer-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* The Figma fact columns each fill half of the row. */
+.drawer-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
 .drawer-fields dt { color: var(--color-muted); font-size: 12px; line-height: 16px; }
 .drawer-fields dd { margin-top: 4px; font-size: 16px; line-height: 24px; }
 .drawer-facts > div:nth-child(4) dd { font-size: 12px; line-height: 16px; }
 .drawer-contact-role { display: block; margin-top: 4px; color: var(--color-muted); font-size: 12px; line-height: 16px; font-weight: 400; }
 .drawer-owner { gap: 8px; font: 700 var(--text-body)/var(--text-body--line-height) var(--font-sans); }
 .drawer-owner .owner-avatar { font-weight: 400; }
+.drawer-next-section, .drawer-next { inline-size: 100%; min-inline-size: 0; }
+.drawer-next-section { padding: 16px 4px; }
 .drawer-next-section h3 { margin-bottom: 8px; }
-.drawer-next { display: grid; gap: 4px; padding: 8px; background: var(--color-info-surface); border-radius: var(--radius-panel); color: var(--color-info); }
+.drawer-next { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px; background: var(--color-info-surface); border-radius: var(--radius-panel); color: var(--color-info); overflow-wrap: anywhere; }
 .drawer-next-stage { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height: 24px; }
 .drawer-next p { color: #6588fa; }
-.drawer-activity-section { padding: 24px 16px; }
+.drawer-activity-section { padding: 24px 4px; }
 .drawer-activity-section h3, .drawer-extra h3 { margin-bottom: 12px; font-size: 16px; line-height: 24px; }
 .drawer-activity { display: grid; gap: 12px; }
-.drawer-activity-item { gap: 16px; min-height: 52px; }
+.drawer-activity-item { gap: 8px; min-height: 52px; }
+.drawer-activity-item > div { display: grid; min-width: 0; gap: 4px; }
 .drawer-activity-item strong { font-size: 16px; line-height: 24px; }
-.drawer-activity-item p { margin-top: 2px; }
-.drawer-actions { display: flex; gap: 20px; padding: 8px 12px; background: var(--color-surface); }
+.drawer-actions { display: flex; gap: 20px; padding: 8px 4px; background: var(--color-surface); }
 .drawer-actions button { flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: var(--radius-panel); font-size: var(--text-body); font-weight: 500; line-height: 24px; }
 .drawer-actions .primary:hover { background: var(--color-info); }
 .drawer-actions .primary:focus-visible { background: var(--color-brand); }
