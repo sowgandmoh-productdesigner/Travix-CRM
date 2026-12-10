@@ -1,5 +1,8 @@
 #create-proposal .proposal-breadcrumb [aria-current] { font-size: 14px; line-height: 20px; }
-.proposal-form { display: grid; min-width: 0; gap: 16px; }
+.proposal-form { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 16px; }
+.proposal-form .deal-overview-footer, #deal-details > .deal-overview-footer { margin-block-start: auto; }
+.proposal-form > .crm-feedback { align-self: flex-end; margin-block-start: auto; width: min(539px, 100%); }
+.proposal-form > .crm-feedback ~ .deal-overview-footer { margin-block-start: 0; }
 .proposal-steps { display: flex; align-items: center; gap: 16px; width: min(836px, 100%); min-height: 40px; margin: 0 auto; padding-block: 4px; }
 .proposal-steps li { display: flex; align-items: center; gap: 8px; flex: 1; font-size: 16px; line-height: 24px; }
 .proposal-steps li:not(:last-child)::after { content: ''; flex: 0 1 46px; min-width: 8px; height: 2px; margin-inline-start: auto; background: var(--color-border); }
@@ -9,6 +12,7 @@
 .proposal-steps li:last-child { flex: 130; }
 .proposal-steps li span { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface-subtle); color: var(--color-muted); }
 .proposal-steps [aria-current=step] span { border-color: var(--color-brand); background: var(--color-info-surface); color: var(--color-brand); }
+.proposal-steps [data-complete=true] span { border-color: var(--color-success); background: var(--color-success-surface); color: var(--color-success); }
 .proposal-grid { display: grid; grid-template-columns: minmax(0, 653fr) minmax(0, 458fr); gap: 25px; align-items: start; }
 .proposal-column { display: grid; align-content: start; min-width: 0; gap: 16px; }
 .proposal-column > .proposal-card:first-child { margin-bottom: -2px; }
@@ -98,4 +102,76 @@
   .proposal-card > header { padding-inline: 0; }
   .proposal-summary-overview { flex-wrap: wrap; }
   .proposal-summary-facts { min-width: 145px; }
+}
+.opportunity-form { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.opportunity-drawer { width: min(528px, 100%); padding: 24px; }
+.opportunity-drawer .drawer-header { margin-bottom: 16px; }
+.opportunity-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; gap: 16px; }
+.opportunity-fields > :not([data-opportunity-field="travelers"], [data-opportunity-field="budget"]) { grid-column: 1 / -1; }
+.opportunity-fields select, .proposal-fields select, .proposal-fields textarea {
+  width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 8px;
+  background: var(--color-surface); color: var(--color-ink);
+}
+.opportunity-fields [role="alert"], .proposal-fields [role="alert"] { color: var(--color-danger); }
+.proposal-dropdown-field { display: grid; gap: 8px; color: var(--color-muted); }
+.pipeline-select.proposal-dropdown { width: 100%; }
+.proposal-dropdown .pipeline-select-trigger { padding: 8px; border: 1px solid transparent; border-radius: 8px; color: var(--color-ink); font-size: 14px; line-height: 20px; }
+.proposal-dropdown .pipeline-select-trigger:focus-visible { border-color: var(--color-brand); }
+.proposal-fields [aria-invalid="true"] { border-color: var(--color-danger); }
+.proposal-form .primary:disabled { background: var(--color-brand-surface); color: var(--color-muted); cursor: default; }
+.pipeline-result-state { display: grid; justify-items: center; gap: 16px; text-align: center; padding: 64px 16px; }
+.pipeline-result-state h2 { font-size: 20px; font-weight: 700; }
+.pipeline-result-state p { max-width: 36ch; }
+.pipeline-result-state { gap: 20px; }
+.pipeline-result-state:is([data-result="briefcase"], [data-result="network"]) { flex: 1; align-content: center; }
+.pipeline-result-state .primary { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; }
+.pipeline-result-state h2 { line-height: 28px; margin-bottom: 12px; }
+.pipeline-result-state p { font-size: 14px; line-height: 20px; max-width: 370px; }
+.pipeline-result-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--color-brand); border-radius: 8px; }
+.proposal-summary:has(.proposal-vancouver) { width: 100%; }
+.proposal-summary-overview .proposal-vancouver { width: min(197px, 50%); height: auto; aspect-ratio: 197 / 187; }
+[data-proposal-step="review"] .proposal-summary-overview .proposal-vancouver { width: min(229px, 50%); aspect-ratio: 229 / 175; }
+[data-proposal-step="pricing"] { grid-template-columns: minmax(0, 459fr) minmax(0, 653fr); }
+[data-proposal-step="review"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+[data-proposal-step="review"] .proposal-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-proposal-step="review"] .proposal-service[data-selected=true] { background: var(--color-surface); border-color: var(--color-border); }
+.proposal-spinner { display: inline-flex; margin-inline-start: 4px; }
+.crm-feedback { display: flex; align-items: flex-start; gap: 4px; border: 1px solid #16a34a; border-radius: 8px; padding: 12px; background: var(--color-success-surface); color: var(--color-success); }
+.crm-feedback[data-tone="error"] { border-color: var(--color-danger); background: var(--color-danger-surface); color: var(--color-danger); }
+.crm-feedback > div { flex: 1; }
+.crm-feedback strong { font-size: 16px; line-height: 24px; }
+.crm-feedback p { color: var(--color-ink); font-size: 14px; line-height: 20px; }
+.crm-feedback button { display: grid; place-items: center; }
+.crm-feedback[data-overlay=true] { position: fixed; inset: auto 32px 25px auto; z-index: 5; width: min(400px, calc(100% - 64px)); }
+.crm-feedback[data-overlay=true] { pointer-events: none; }
+.crm-feedback[data-overlay=true] button { pointer-events: auto; }
+#deal-details > .crm-feedback { align-self: flex-end; margin-block-start: auto; width: min(400px, 100%); }
+#deal-details > .crm-feedback + .deal-overview-footer { margin-block-start: 0; }
+.crm-flow-dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 24px; }
+.crm-flow-dialog[open] { display: grid; gap: 16px; }
+.crm-flow-dialog::backdrop { background: rgb(180 180 180 / 40%); }
+.crm-flow-dialog-heading { display: flex; align-items: center; gap: 8px; }
+.crm-flow-dialog-heading h2 { flex: 1; margin: 0; font-size: 14px; line-height: 20px; }
+.crm-flow-dialog > p { margin: 0; }
+.crm-flow-dialog .drawer-actions { padding: 0; gap: 16px; }
+.crm-flow-dialog .drawer-secondary, .opportunity-drawer .drawer-secondary { border-color: var(--color-border); color: var(--color-muted); }
+.crm-flow-dialog .crm-discard { border-color: var(--color-danger); color: var(--color-danger); }
+.crm-flow-dialog[data-pending=true] .primary:disabled { background: #1d4ed8; color: var(--color-on-brand); }
+.crm-send-summary { padding: 12px; gap: 16px; background: var(--color-surface-subtle); border-radius: 8px; }
+.crm-send-summary dt { color: var(--color-muted); }
+.crm-send-summary dd { margin-top: 4px; font-weight: 700; overflow-wrap: anywhere; }
+.crm-send-summary > div:last-child { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.crm-flow-dialog .primary, .opportunity-drawer .primary { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+@media (max-width: 600px) {
+  .crm-feedback[data-overlay=true] { inset: auto 12px 24px; width: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .proposal-spinner { animation: proposal-spinner 750ms linear infinite; }
+  @keyframes proposal-spinner { to { transform: rotate(1turn); } }
+}
+@media (max-width: 900px) {
+  [data-proposal-step="pricing"], [data-proposal-step="review"] { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .opportunity-fields, [data-proposal-step="review"] .proposal-service-grid { grid-template-columns: minmax(0, 1fr); }
 }

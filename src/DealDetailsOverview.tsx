@@ -1,11 +1,10 @@
-import type { MouseEventHandler, ReactNode } from 'react'
-import { Header, Icon } from './components'
+import { useState, type MouseEventHandler, type ReactNode } from 'react'
+import { CrmFeedback, Header, Icon } from './components'
 import type { Deal, DealTask } from './data'
 import { getDealDueDate, owners, stages } from './prototype-data'
 
 const tabs = ['Overview', 'Travel Requirements', 'Communication', 'Proposals', 'Activities', 'Documents']
 const unavailable = 'Unavailable'
-const displayStages = ['Proposal', 'Negotiation', 'Won', 'New Inquiry', 'Qualified'] as const
 const taskTones: Record<DealTask['status'], string> = { Completed: 'success', 'In Progress': 'warning', 'To Do': 'info' }
 
 function TravelNotes({ title, items, empty }: { title: string; items?: readonly string[]; empty: string }) {
@@ -87,13 +86,12 @@ function OverviewContent({ deal }: { deal: Deal }) {
       </div>
       <div className="deal-overview-column">
         <OverviewCard id="deal-overview-stage" title="Deal Stage" icon="stages">
-          <ol className="deal-overview-stages" aria-label="Sales stages" dir="ltr">{displayStages.map((name, displayIndex) => {
-            const index = stages.findIndex(stage => stage.name === name)
+          <ol className="deal-overview-stages" aria-label="Sales stages" dir="ltr">{stages.map(({ name }, index) => {
             const current = index === currentIndex
             const complete = index < currentIndex && visited.has(name)
             const skipped = firstVisit >= 0 && index > firstVisit && index < currentIndex && !complete
             const status = current ? 'Current' : complete ? 'Completed' : skipped ? 'Skipped' : index < currentIndex ? 'No recorded visit' : 'Pending'
-            const connectsNext = stages[index + 1]?.name === displayStages[displayIndex + 1]
+            const connectsNext = index < stages.length - 1
             return <li key={name} aria-current={current ? 'step' : undefined} data-complete={complete}
               data-connects-next={connectsNext} data-stage-status={status} title={status}>
               <OverviewIcon name={current ? 'stage-current' : complete ? 'stage-complete' : 'stage-pending'} size={24} />
@@ -121,9 +119,11 @@ function OverviewContent({ deal }: { deal: Deal }) {
   </>
 }
 
-export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack }: {
+export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent }: {
   deal?: Deal; query: string; onSearch: (query: string) => void; onCreate: () => void; onBack: MouseEventHandler<HTMLAnchorElement>
+  sent: boolean
 }) {
+  const [dismissed, setDismissed] = useState('')
   return <main id="deal-details" className="dashboard deal-overview-page flex min-w-0 flex-col">
     <nav className="deal-overview-breadcrumb" aria-label="Breadcrumb">
       <a href="#sales-pipeline" onClick={onBack}>Sale Pipeline</a>
@@ -133,11 +133,14 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack }:
     <Header title="Deal Details" subtitle="View opportunity information, travel requirements, and next steps."
       query={query} onSearch={onSearch} onCreate={onCreate} isPipeline />
     {deal ? <OverviewContent deal={deal} /> : <p className="surface deal-overview-card">This deal is unavailable.</p>}
+    {sent && deal && dismissed !== deal.id && <CrmFeedback tone="success" title="Proposal sent successfully" onDismiss={() => setDismissed(deal.id)}>
+      The proposal has been sent to {deal.company}.
+    </CrmFeedback>}
     <footer className="surface deal-overview-footer">
       <a href="#sales-pipeline" onClick={onBack}><OverviewIcon name="back" />Back to Pipeline</a>
       {deal && <div>
         <button type="button" aria-disabled="true">Log Activity</button>
-        <a className="primary" href={`#create-proposal/${encodeURIComponent(deal.id)}`}>Create Proposal<OverviewIcon name="forward" /></a>
+        {(sent || deal.stage !== 'New Inquiry') && <a className="primary" href={`#create-proposal/${encodeURIComponent(deal.id)}${sent ? '?view=sent' : ''}`}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
       </div>}
     </footer>
   </main>

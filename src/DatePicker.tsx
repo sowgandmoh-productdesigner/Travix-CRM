@@ -28,11 +28,12 @@ function moveMonth(date: Date, offset: number) {
   return calendarDate(year, month, Math.min(date.getUTCDate(), lastDay))
 }
 
-export function DatePicker({ label, value, onChange, formatValue }: {
+export function DatePicker({ label, value, onChange, formatValue, errorId }: {
   label: string
   value: string
   onChange: (value: string) => void
   formatValue?: (date: Date) => string
+  errorId?: string
 }) {
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
@@ -142,6 +143,7 @@ export function DatePicker({ label, value, onChange, formatValue }: {
   }}>
     <span className="date-picker-label" id={id + '-label'}>{label}</span>
     <button ref={field} type="button" className="date-picker-field" aria-labelledby={id + '-label ' + id + '-value'}
+      aria-invalid={errorId ? true : undefined} aria-describedby={errorId}
       aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id + '-panel' : undefined} onClick={openCalendar}>
       <span id={id + '-value'}>{chosen ? formatValue?.(chosen) ?? value.slice(5).replace('-', '/') + '/' + value.slice(0, 4) : 'MM/DD/YYYY'}</span>
       <Icon name="date-picker-calendar" size={28} />

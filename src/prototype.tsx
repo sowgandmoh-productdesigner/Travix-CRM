@@ -3,19 +3,22 @@ import { DealTable, Disclosure, Icon, MetricCards, PrimaryButton, type Column } 
 import type { Deal, DealActivity } from './data'
 import { getDealDueDate, owners, stages, type PipelineStage } from './prototype-data'
 
-const dollars = (value?: string) => Number(value?.replace(/[^\d]/g, '')) || 0
-const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+const dollars = (value?: string) => Number(value?.replace(/[^\d.]/g, '')) || 0
+const wholeCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 })
+const decimalCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' })
+const currency = { format: (value: number) => (Number.isInteger(value) ? wholeCurrency : decimalCurrency).format(value) }
 const dealScopes = ['All deals', 'My deals', 'High priority']
 const pipelineViews = [['Board', 'pipeline-board'], ['List', '23faa']] as const
 
 export type PipelinePreferences = { view: 'Board' | 'List'; scope: string; travelType: string; sort: string }
 
-function PipelineSelect({ label, value, onChange, leadingControl, options }: {
+export function PipelineSelect({ label, value, onChange, leadingControl, options, field = false }: {
   label: string
   value: string
   onChange: (value: string) => void
   leadingControl?: ReactNode
   options: readonly string[]
+  field?: boolean
 }) {
   const listId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -68,15 +71,16 @@ function PipelineSelect({ label, value, onChange, leadingControl, options }: {
     }
   }
 
-  return <div className="pipeline-select">
+  return <div className={field ? 'pipeline-select proposal-dropdown' : 'pipeline-select'}>
     <button ref={trigger} className="pipeline-select-trigger" type="button" role="combobox"
       aria-label={label} aria-describedby={`${listId}-value`} aria-expanded={open} aria-controls={listId}
+      aria-required={field || undefined}
       aria-activedescendant={open ? optionId(active ?? selected) : undefined}
       onClick={() => { setActive(undefined); setOpen(!open) }} onKeyDown={handleKey} onBlur={() => setOpen(false)}>
-      <span id={`${listId}-value`}>{label}: {value}</span>
+      <span id={`${listId}-value`}>{field ? value || `Select ${label.toLowerCase()}` : `${label}: ${value}`}</span>
       <Icon name="pipeline-angle-down" size={20} />
     </button>
-    <div className="pipeline-filter-icon">{leadingControl ?? <Icon name="pipeline-filter" size={20} />}</div>
+    {!field && <div className="pipeline-filter-icon">{leadingControl ?? <Icon name="pipeline-filter" size={20} />}</div>}
     <div ref={list} id={listId} role="listbox" aria-label={label} className="pipeline-option-list" hidden={!open} inert={!open}>
       {options.map((option, index) => <div key={option} id={optionId(index)} role="option" aria-selected={value === option}
         data-active={active === index} onMouseDown={event => event.preventDefault()} onClick={() => choose(index)}>{option}</div>)}
@@ -106,9 +110,14 @@ function PipelineDealCard({ deal, onDetails }: { deal: Deal; onDetails: (deal: D
   </button>
 }
 
-export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferences, onPreferencesChange, boardPosition }: {
+export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSearch, onDetails, onCreate, preferences, onPreferencesChange, boardPosition, networkError, onRetry }: {
   allDeals: Deal[]
+  createdDeals: Deal[]
+  networkError: boolean
+  onRetry: () => void
   matches: (deal: Deal) => boolean
+  query: string
+  clearSearch: () => void
   onDetails: (deal: Deal) => void
   onCreate: (stage?: string) => void
   preferences: PipelinePreferences
@@ -116,23 +125,36 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
   boardPosition: RefObject<number>
 }) {
   const { view, scope, travelType, sort } = preferences
+  const emptyBaseline = import.meta.env.MODE === 'test' ? sessionStorage.getItem('travix-test-pipeline-empty') : null
+  const dataset = emptyBaseline === null ? allDeals : createdDeals.slice(Number(emptyBaseline))
   const board = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (view === 'Board') board.current?.scrollTo({ left: boardPosition.current })
   }, [view, boardPosition])
-  const travelTypes = [...new Set(allDeals.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()
-  const rows = allDeals.filter(deal =>
+  const travelTypes = [...new Set(dataset.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()
+  const rows = dataset.filter(deal =>
     matches(deal) &&
     (scope !== 'My deals' || deal.owner === 'PK') &&
     (scope !== 'High priority' || deal.priority === 'High') &&
     (travelType === 'All' || deal.travelType === travelType)
   ).sort((first, second) => sort === 'Company' ? first.company.localeCompare(second.company) : dollars(second.value) - dollars(first.value))
   const stageGroups = stages.map(stage => ({ ...stage, deals: rows.filter(deal => deal.stage === stage.name) }))
+  const overviewGroups = stages.map(stage => ({ ...stage, deals: dataset.filter(deal => deal.stage === stage.name) }))
+  const emptyState = networkError ? {
+    title: 'Unable to load opportunities', copy: 'Please check your internet connection and try again.', icon: 'network', actionIcon: 'retry', action: 'Try Again', run: onRetry,
+  } : !dataset.length ? {
+    title: 'No opportunities yet', copy: 'Create your first opportunity to start building your sales pipeline.', icon: 'briefcase', actionIcon: 'plus', action: 'New Opportunity', run: () => onCreate(),
+  } : !rows.length && query.trim() ? {
+    title: 'No results found', copy: "We couldn't find any opportunities matching your search. Try a different search term.", icon: 'search', action: 'Clear Search', run: clearSearch,
+  } : !rows.length ? {
+    title: 'No matching opportunities', copy: 'No opportunities match your selected filters. Try adjusting or clearing your filters.', icon: 'filter',
+    action: 'Clear Filters', run: () => onPreferencesChange({ ...preferences, scope: 'All deals', travelType: 'All' }),
+  } : undefined
   const pipelineMetrics = [
-    { value: allDeals.length, note: 'Total Opportunities', icon: '7f05c', tone: 'blue' },
-    { value: currency.format(allDeals.reduce((sum, deal) => sum + dollars(deal.value), 0)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
-    { value: '28 days', note: 'Avg Sales Cycle', icon: '95a2c', tone: 'purple' },
-    { value: '32%', note: 'Win rate', icon: '3e55e', tone: 'green' },
+    { value: networkError ? '—' : dataset.filter(deal => deal.stage !== 'Won').length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
+    { value: networkError ? '—' : currency.format(dataset.reduce((sum, deal) => sum + dollars(deal.value), 0)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
+    { value: '—', note: 'Avg Sales Cycle', icon: '95a2c', tone: 'purple' },
+    { value: networkError || !dataset.length ? '—' : `${Math.round(dataset.filter(deal => deal.stage === 'Won').length / dataset.length * 100)}%`, note: 'Won share', icon: '3e55e', tone: 'green' },
   ]
   const columns: Column[] = [
     { label: 'Company', width: 25, cell: deal => deal.company },
@@ -143,24 +165,24 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
   ]
 
   return <>
-    <MetricCards items={pipelineMetrics} />
-    <section className="surface pipeline-overview" aria-labelledby="pipeline-overview-title">
+    {!networkError && <MetricCards items={pipelineMetrics} />}
+    {!networkError && dataset.length > 0 && <section className="surface pipeline-overview" aria-labelledby="pipeline-overview-title">
       <h2 id="pipeline-overview-title">Deal Overview</h2>
       <div className="pipeline-stage-bar" aria-hidden="true">
-        {stageGroups.filter(stage => stage.deals.length > 0).map(({ name, color, deals }) =>
+        {overviewGroups.filter(stage => stage.deals.length > 0).map(({ name, color, deals }) =>
           <span key={name} style={{ backgroundColor: color, flexGrow: deals.length }} />,
         )}
       </div>
       <div className="pipeline-overview-meta">
         <ul className="pipeline-stage-legend">
-          {stageGroups.map(({ name, icon, deals }) =>
+          {overviewGroups.map(({ name, icon, deals }) =>
             <li className="flex items-center gap-2" key={name}><Icon name={icon} size={10} />{name}<strong>{deals.length}</strong></li>,
           )}
         </ul>
-        <p>{rows.length} total {rows.length === 1 ? 'request' : 'requests'} · share of deals by stage</p>
+        <p>{dataset.length} total {dataset.length === 1 ? 'opportunity' : 'opportunities'} · share of deals by stage</p>
       </div>
-    </section>
-    <div className="pipeline-controls flex flex-wrap items-center gap-3" aria-label="Pipeline filters">
+    </section>}
+    {!networkError && dataset.length > 0 && <div className="pipeline-controls flex flex-wrap items-center gap-3" aria-label="Pipeline filters">
       <div className="pipeline-segment flex" role="group" aria-label="Pipeline view">
         {pipelineViews.map(([label, icon]) => <button key={label} type="button" aria-pressed={view === label} onClick={() => onPreferencesChange({ ...preferences, view: label })}>
           <span className="pipeline-tab-icon" aria-hidden="true" style={{ maskImage: `url(/figma/${icon}.svg)` }} />{label}
@@ -183,9 +205,13 @@ export function SalesPipeline({ allDeals, matches, onDetails, onCreate, preferen
           </Disclosure>
         } />
       </div>
-    </div>
-    {view === 'List' ? <div className="surface min-w-0 p-4"><DealTable label="Pipeline deals" columns={columns} rows={rows} minWidth={650} /></div> : <>
-      {rows.length === 0 && <p role="status" className="text-muted">No matching opportunities.</p>}
+    </div>}
+    {emptyState ? <section className="pipeline-result-state" data-result={emptyState.icon} aria-labelledby="pipeline-result-title">
+      <span className="pipeline-result-icon"><Icon name={`pipeline-empty-${emptyState.icon}`} size={24} /></span>
+      <div role="status"><h2 id="pipeline-result-title">{emptyState.title}</h2><p>{emptyState.copy}</p></div>
+      <PrimaryButton onClick={emptyState.run}>{emptyState.actionIcon === 'plus' && <Icon name="pipeline-empty-plus" size={24} />}
+        {emptyState.action}{emptyState.actionIcon === 'retry' && <Icon name="pipeline-empty-retry" size={24} />}</PrimaryButton>
+    </section> : view === 'List' ? <div className="surface min-w-0 p-4"><DealTable label="Pipeline deals" columns={columns} rows={rows} minWidth={650} /></div> : <>
       <div ref={board} className="pipeline-board-scroll" tabIndex={0} role="region" aria-label="Sale Pipeline board"
         onScroll={event => { boardPosition.current = event.currentTarget.scrollLeft }}>
         <div className="pipeline-board">
@@ -220,12 +246,13 @@ function isDrawerBackdrop(event: MouseEvent<HTMLDialogElement>) {
   return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom
 }
 
-export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails }: {
+export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails, onCreateProposal }: {
   dialog: Ref<HTMLDialogElement>
   deal?: Deal
   onMove: (deal: Deal, stage: PipelineStage) => void
   onDismiss: () => void
   onOpenFullDetails: (deal: Deal) => void
+  onCreateProposal: (deal: Deal) => void
 }) {
   const body = useRef<HTMLDivElement>(null)
   const detailsButton = useRef<HTMLButtonElement>(null)
@@ -296,6 +323,7 @@ export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails }
         if (nextStage === 'Won') detailsButton.current?.focus()
       }}>Move to {nextStage}</PrimaryButton>}
       <button ref={detailsButton} type="button" className="drawer-secondary" onClick={() => deal && onOpenFullDetails(deal)}>Deal details</button>
+      {deal?.stage === 'Qualified' && <PrimaryButton onClick={() => onCreateProposal(deal)}>Create Proposal</PrimaryButton>}
     </footer>
   </dialog>
 }

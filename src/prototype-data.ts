@@ -2,8 +2,8 @@ import { deals, type Deal } from './data'
 import { demoTravelDetails } from './demo-travel-details'
 
 export const stages = [
-  { name: 'New Inquiry', next: 'Proposal', icon: 'pipeline-dot-inquiry', color: 'var(--color-brand)', probability: 10 },
-  { name: 'Qualified', next: 'Proposal', icon: 'pipeline-dot-qualified', color: 'var(--color-brand-border)', probability: 25 },
+  { name: 'New Inquiry', next: 'Qualified', icon: 'pipeline-dot-inquiry', color: 'var(--color-brand)', probability: 10 },
+  { name: 'Qualified', next: undefined, icon: 'pipeline-dot-qualified', color: 'var(--color-brand-border)', probability: 30 },
   { name: 'Proposal', next: 'Negotiation', icon: 'pipeline-dot-proposal', color: 'var(--color-pipeline-proposal)', probability: 50 },
   { name: 'Negotiation', next: 'Won', icon: 'pipeline-dot-negotiation', color: 'var(--color-pipeline-negotiation)', probability: 75 },
   { name: 'Won', next: undefined, icon: 'pipeline-dot-won', color: 'var(--color-pipeline-won)', probability: 100 },
@@ -13,7 +13,7 @@ export type PipelineStage = (typeof stages)[number]['name']
 
 export const stageNextSteps: Record<PipelineStage, string> = {
   'New Inquiry': 'Confirm the travel requirements',
-  Qualified: 'Gather traveler information',
+  Qualified: 'Prepare travel proposal',
   Proposal: 'Create and send proposal',
   Negotiation: 'Review outstanding terms with the client',
   Won: 'Confirm booking and handoff arrangements',
@@ -72,7 +72,16 @@ const sampleDealDetails: Record<string, Pick<Deal, 'primaryContact' | 'activity'
   },
 }
 
-export const boardDeals: Deal[] = sampleCards.map(([stage, travelType, priority, company, opportunity, value, travellers, destination, travel, owner, task, timing], index) => {
+const northstar: Deal = {
+  id: 'northstar-retreat', stage: 'New Inquiry', company: 'Northstar Consulting',
+  opportunity: 'Corporate Leadership Retreat', value: '$15,000', travellers: 12,
+  destination: 'Vancouver', departureDate: '2027-01-15', returnDate: '2027-01-20',
+  travel: 'Jan 15 – Jan 20, 2027', travelType: 'Package', priority: 'Medium', owner: 'PK',
+  primaryContact: { name: 'Sarah Mitchell', role: 'Executive Assistant to CEO' },
+  task: 'Review travel request', activity: [{ title: 'Opportunity created' }],
+}
+
+export const boardDeals: Deal[] = [...sampleCards.map(([stage, travelType, priority, company, opportunity, value, travellers, destination, travel, owner, task, timing], index) => {
   const dashboardDeal = deals.find(deal => deal.company === company)
   const id = dashboardDeal?.id ?? `pipeline-${index}`
   return {
@@ -81,6 +90,17 @@ export const boardDeals: Deal[] = sampleCards.map(([stage, travelType, priority,
     ...demoTravelDetails[id],
     ...sampleDealDetails[id],
   }
-})
+}), northstar]
+
+export const proposalExamples: Partial<Record<string, Partial<import('./crm-prototype-store').ProposalDraft>>> = {
+  'northstar-retreat': {
+    proposalType: 'Corporate Travel', validUntil: '2026-12-20',
+    selected: ['flights', 'transfer', 'hotel', 'support'],
+    details: { hotel: '5 nights, 4-star hotel' },
+    prices: { flights: '6000', transfer: '1000', hotel: '7500', support: '500' },
+    paymentTerms: '50% deposit, 50% before departure',
+    introduction: 'We’re pleased to present a customized travel proposal for Northstar Consulting’s Corporate Leadership Retreat in Vancouver, including round-trip flights, hotel accommodation, airport transfers, and dedicated support throughout your trip.',
+  },
+}
 
 export const owners: Record<string, string> = { PK: 'Peter Kabel', SB: 'Sam Brown' }

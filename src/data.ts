@@ -10,6 +10,8 @@ export type Deal = {
   date?: string
   destination?: string
   travel?: string
+  departureDate?: string
+  returnDate?: string
   task?: string
   nextStepDue?: string | null
   value?: string
@@ -17,7 +19,7 @@ export type Deal = {
   owner?: string
   timing?: string
   travelType?: string
-  priority?: string
+  priority?: Priority
   primaryContact?: { name: string; role?: string }
   activity?: DealActivity[]
   expectedCloseDate?: string
@@ -74,5 +76,5 @@ export const navigation = [
 ] as const
 
 export const pipeline = [
-  ['Won', 45, '5a61a'], ['In Progress', 30, 'ab87d'], ['Pending', 15, 'f295b'], ['Lost', 10, '34c34'],
+  ['Won', '5a61a'], ['In Progress', 'ab87d'], ['Pending', 'f295b'], ['Lost', '34c34'],
 ] as const
