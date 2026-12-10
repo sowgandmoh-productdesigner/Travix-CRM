@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { Icon, PrimaryButton } from './components'
 import { DatePicker } from './DatePicker'
+import { Dropdown } from './Dropdown'
 import { containConfirmationTab } from './dialog-focus'
 import { isCalendarDate, priceMinor } from './crm-prototype-store'
 import { formatCrmDate } from './prototype-data'
@@ -26,6 +27,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
   const leaveTo = useRef<string | null>(null)
   const [departure, setDeparture] = useState('')
   const [arrival, setArrival] = useState('')
+  const [travelType, setTravelType] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   function openDiscardConfirmation() {
@@ -63,6 +65,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
     form.current?.reset()
     setDeparture('')
     setArrival('')
+    setTravelType('')
     setErrors({})
   }
 
@@ -93,7 +96,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
     setErrors(nextErrors)
     const first = Object.keys(nextErrors)[0]
     if (first) {
-      requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(`[data-opportunity-field="${first}"] input, [data-opportunity-field="${first}"] select, [data-opportunity-field="${first}"] button`)?.focus())
+      requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(`[data-opportunity-field="${first}"] :is(input:not([type=hidden]), button)`)?.focus())
       return
     }
     const created = onCreate({
@@ -130,16 +133,24 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
         </div>
         <p>Enter the details of a new corporate travel request</p>
       </header>
-      <form ref={form} onSubmit={submit} noValidate className="opportunity-form">
+      <form ref={form} onSubmit={submit} noValidate autoComplete="off" className="opportunity-form">
         <div className="drawer-body proposal-fields opportunity-fields">
-          {fields.map(([name, label, placeholder]) => <label key={name} data-opportunity-field={name}>{label}{name !== 'budget' && ' *'}
-            {name === 'travelType' ? <select name={name} defaultValue="" required aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `opportunity-${name}-error` : undefined}>
-              <option value="">{placeholder}</option>{travelTypes.map(type => <option key={type}>{type}</option>)}
-            </select> : <input name={name} placeholder={placeholder} required={name !== 'budget'} autoFocus={name === 'company'}
-              inputMode={name === 'travelers' ? 'numeric' : name === 'budget' ? 'decimal' : undefined}
-              aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `opportunity-${name}-error` : undefined} />}
-            {errors[name] && <small id={`opportunity-${name}-error`} role="alert">{errors[name]}</small>}
-          </label>)}
+          {fields.map(([name, label, placeholder]) => {
+            const errorId = errors[name] ? `opportunity-${name}-error` : undefined
+            return <div className="opportunity-field" key={name} data-opportunity-field={name}>
+              {name === 'travelType' ? <>
+                <span>{label} *</span>
+                <Dropdown variant="text-field" label={label} value={travelType} options={travelTypes}
+                  onChange={setTravelType} placeholder={placeholder} required errorId={errorId} showTrailingIcon={false} />
+                <input type="hidden" name={name} value={travelType} />
+              </> : <label>{label}{name !== 'budget' && ' *'}
+                <input name={name} placeholder={placeholder} required={name !== 'budget'} autoComplete="off" autoFocus={name === 'company'}
+                  inputMode={name === 'travelers' ? 'numeric' : name === 'budget' ? 'decimal' : undefined}
+                  aria-invalid={errorId ? true : undefined} aria-describedby={errorId} />
+              </label>}
+              {errorId && <small id={errorId} role="alert">{errors[name]}</small>}
+            </div>
+          })}
           <div className="proposal-field-row">
             <div data-opportunity-field="departure" aria-describedby={errors.departure ? 'opportunity-departure-error' : undefined}>
               <DatePicker label="Departure date *" value={departure} onChange={setDeparture} errorId={errors.departure ? 'opportunity-departure-error' : undefined} />

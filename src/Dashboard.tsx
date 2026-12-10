@@ -148,12 +148,12 @@ export function Dashboard() {
   const won = allDeals.filter(deal => deal.stage === 'Won').length
   const pipelineValue = allDeals.reduce((sum, deal) => sum + (Number(deal.value?.replace(/[^\d.]/g, '')) || 0), 0)
   const dashboardValues = [
-    { value: allDeals.length - won, note: 'Current open pipeline' },
-    { value: allDeals.filter(deal => deal.stage === 'Proposal' && records.sent[deal.id]).length, note: 'Awaiting client response' },
-    { value: new Intl.NumberFormat('en-CA', {
+    allDeals.length - won,
+    allDeals.filter(deal => deal.stage === 'Proposal' && records.sent[deal.id]).length,
+    new Intl.NumberFormat('en-CA', {
       style: 'currency', currency: 'CAD', minimumFractionDigits: Number.isInteger(pipelineValue) ? 0 : 2,
-    }).format(pipelineValue), note: 'Total deal value' },
-    { value: won, note: 'Closed as won' },
+    }).format(pipelineValue),
+    won,
   ]
 
   function openDetails(deal: Deal) {
@@ -302,7 +302,7 @@ export function Dashboard() {
         }}
         matches={matches} query={query} clearSearch={() => setQuery('')} onDetails={openDetails} onCreate={openCreate}
         preferences={pipelinePreferences} onPreferencesChange={setPipelinePreferences} boardPosition={pipelineBoardPosition} /> : <>
-        <MetricCards items={metrics.map((metric, index) => ({ ...metric, ...dashboardValues[index] }))} />
+        <MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index] }))} />
         <Panel id="attention" title="Opportunities Requiring Attention" icon="dashboard-attention">
           <DealTable label="Opportunities requiring attention" columns={attention} rows={rows} minWidth={825} />
         </Panel>

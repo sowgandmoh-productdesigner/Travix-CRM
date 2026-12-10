@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { CrmFeedback, Header, Icon, PrimaryButton } from './components'
 import { DatePicker } from './DatePicker'
 import { containConfirmationTab } from './dialog-focus'
-import { PipelineSelect } from './prototype'
+import { Dropdown } from './Dropdown'
 import type { Deal } from './data'
 import { proposalExample } from './prototype-data'
 import { calendarDate, isCalendarDate, priceMinor, proposalTotal, type ProposalDraft, type SentProposal } from './crm-prototype-store'
@@ -43,7 +43,10 @@ export function defaultDraft(deal: Deal): ProposalDraft {
 
 type Step = 'details' | 'services' | 'pricing' | 'review'
 const stepIds: Step[] = ['details', 'services', 'pricing', 'review']
-const currencies = [['CAD', 'CAD – Canadian Dollar'], ['USD', 'USD – US Dollar']]
+const currencies = [
+  { value: 'CAD', label: 'CAD – Canadian Dollar' },
+  { value: 'USD', label: 'USD – US Dollar' },
+]
 const paymentTerms = ['50% deposit, 50% before departure']
 const priceLabel = (minor: number, currency: string) => new Intl.NumberFormat('en-CA', {
   style: 'currency', currency, currencyDisplay: 'code', minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
@@ -147,12 +150,8 @@ function ProposalEditor({ initial, onChange }: { initial: string; onChange: (val
 
   return <div className="proposal-editor">
     <div className="proposal-toolbar" role="group" aria-label="Introduction formatting">
-      <label className="proposal-editor-format">
-        <select aria-label="Paragraph style" value={block} onChange={event => apply('formatBlock', event.currentTarget.value)}>
-          <option value="p">Paragraph</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option>
-        </select>
-        <ProposalIcon name="format-chevron" size={16} />
-      </label>
+      <Dropdown variant="toolbar" label="Paragraph style" value={block} onChange={value => apply('formatBlock', value)}
+        options={[{ value: 'p', label: 'Paragraph' }, { value: 'h2', label: 'Heading 2' }, { value: 'h3', label: 'Heading 3' }]} />
       {formats.map(([icon, label, action]) => <button key={action} type="button" title={label} aria-label={label}
         aria-pressed={activeFormats.includes(action)} onMouseDown={event => event.preventDefault()} onClick={() => apply(action)}>
         <ProposalIcon name={icon} size={18} />
@@ -173,7 +172,7 @@ function ProposalEditor({ initial, onChange }: { initial: string; onChange: (val
       }} />
     <dialog ref={linkDialog} className="surface modal proposal-link-dialog" aria-labelledby="proposal-link-title">
       <h3 id="proposal-link-title">Insert link</h3>
-      <label>Link address<input value={link} autoFocus onChange={event => setLink(event.target.value)} onKeyDown={event => {
+      <label>Link address<input value={link} autoFocus autoComplete="off" onChange={event => setLink(event.target.value)} onKeyDown={event => {
         if (event.key === 'Enter') {
           event.preventDefault()
           insertLink()
@@ -229,15 +228,16 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
           <div><dt>Payment Terms</dt><dd>{draft.paymentTerms}</dd></div>
           <div><dt>Pricing Note</dt><dd>{draft.pricingNote || 'No additional pricing notes'}</dd></div>
         </dl> : <div className="proposal-fields">
-          <label>Currency<select value={draft.currency} onChange={event => {
-            const currency = event.target.value
-            update({ currency, pricingCurrency: Object.values(draft.prices).some(Boolean) ? '' : currency })
-          }}>{currencies.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+          <div className="proposal-dropdown-field"><span>Currency</span>
+            <Dropdown label="Currency" value={draft.currency} options={currencies} onChange={currency => {
+              update({ currency, pricingCurrency: Object.values(draft.prices).some(Boolean) ? '' : currency })
+            }} />
+          </div>
           <div className="proposal-dropdown-field"><span>Payment Terms</span>
-            <PipelineSelect field label="Payment Terms" value={draft.paymentTerms} options={paymentTerms}
+            <Dropdown required label="Payment Terms" value={draft.paymentTerms} options={paymentTerms}
               onChange={paymentTerms => update({ paymentTerms })} />
           </div>
-          <label>Pricing Note<textarea value={draft.pricingNote} onChange={event => update({ pricingNote: event.target.value })} /></label>
+          <label>Pricing Note<textarea placeholder="Add additional pricing information" value={draft.pricingNote} onChange={event => update({ pricingNote: event.target.value })} /></label>
           {draft.currency !== draft.pricingCurrency && <div><p role="status">Confirm the prices in {draft.currency}. Currency changes do not convert amounts.</p>
             <PrimaryButton type="button" onClick={() => update({ pricingCurrency: draft.currency })}>Confirm prices</PrimaryButton></div>}
         </div>}
@@ -251,12 +251,12 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
         <div className="proposal-fields">
           <label>Proposal Name<input required value={draft.name} onChange={event => update({ name: event.target.value })} /></label>
           <div className="proposal-field-row">
-            <label>Proposal Type<span className="proposal-field-icon">
-              <input required list="proposal-types" value={draft.proposalType} placeholder="Select proposal type" onChange={event => update({ proposalType: event.target.value })} />
-              <ProposalIcon name="chevron" size={28} />
-            </span></label>
-            <datalist id="proposal-types"><option value={cobaltSample.proposalType} /></datalist>
-            <DatePicker label="Valid Until" value={draft.validUntil} onChange={date => update({ validUntil: date })} formatValue={date => dateLabel.format(date)} />
+            <div className="proposal-type-field"><span>Proposal Type</span>
+              <Dropdown variant="text-field" required label="Proposal Type" value={draft.proposalType}
+                options={[cobaltSample.proposalType]} onChange={proposalType => update({ proposalType })} />
+            </div>
+            <DatePicker label="Valid Until" icon="proposal-valid-until" value={draft.validUntil}
+              onChange={date => update({ validUntil: date })} formatValue={date => dateLabel.format(date)} />
           </div>
         </div> : <dl className="deal-overview-travel proposal-travel-tiles">
           <div><dt>Proposal Name</dt><dd>{draft.name}</dd></div>
@@ -444,7 +444,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
     <Header title={isSentView ? 'View Proposal' : 'Create Proposal'} subtitle={isSentView && visibleDeal ? `Sent to ${visibleDeal.company}.` : visibleDeal ? `Build a tailored travel proposal for ${visibleDeal.company}.` : 'Build a tailored travel proposal.'}
       query={query} onSearch={onSearch} onCreate={onCreate} isPipeline />
     {requiresQualification ? <p className="surface proposal-card">Move this opportunity to Qualified before creating a proposal.</p>
-      : visibleDeal && draft ? <form className="proposal-form" noValidate onSubmit={event => {
+      : visibleDeal && draft ? <form className="proposal-form" autoComplete="off" noValidate onSubmit={event => {
       event.preventDefault()
       if (step === 'review' || isSentView) return
       continueStep()

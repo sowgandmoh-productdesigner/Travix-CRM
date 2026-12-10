@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from './components'
+import { useAnchoredPopup } from './anchored-popup'
 import './date-picker.css'
 
 const monthHeading = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -28,20 +29,27 @@ function moveMonth(date: Date, offset: number) {
   return calendarDate(year, month, Math.min(date.getUTCDate(), lastDay))
 }
 
-export function DatePicker({ label, value, onChange, formatValue, errorId }: {
+export function DatePicker({ label, value, onChange, formatValue, errorId, icon = 'opportunity-date-field' }: {
   label: string
   value: string
   onChange: (value: string) => void
   formatValue?: (date: Date) => string
   errorId?: string
+  icon?: 'opportunity-date-field' | 'proposal-valid-until'
 }) {
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const focusDay = useRef(false)
   const [open, setOpen] = useState(false)
   const [activeMonth, setActiveMonth] = useState<number | null>(null)
   const [active, setActive] = useState(todayDate)
+  const dismiss = useCallback(() => {
+    setActiveMonth(null)
+    setOpen(false)
+  }, [])
+  useAnchoredPopup(open, field, panel, dismiss)
   const today = todayDate()
   const year = active.getUTCFullYear()
   const month = active.getUTCMonth()
@@ -79,15 +87,14 @@ export function DatePicker({ label, value, onChange, formatValue, errorId }: {
 
   useEffect(() => {
     if (!open) return
-    function dismiss(event: PointerEvent) {
+    function outside(event: PointerEvent) {
       if (!event.composedPath().includes(root.current as EventTarget)) {
-        setActiveMonth(null)
-        setOpen(false)
+        dismiss()
       }
     }
-    document.addEventListener('pointerdown', dismiss)
-    return () => document.removeEventListener('pointerdown', dismiss)
-  }, [open])
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open, dismiss])
 
   useEffect(() => {
     if (!open || !focusDay.current) return
@@ -101,7 +108,7 @@ export function DatePicker({ label, value, onChange, formatValue, errorId }: {
 
   function openCalendar() {
     if (open) {
-      setOpen(false)
+      dismiss()
       return
     }
     setActive(chosen ?? today)
@@ -110,8 +117,7 @@ export function DatePicker({ label, value, onChange, formatValue, errorId }: {
   }
 
   function close() {
-    setActiveMonth(null)
-    setOpen(false)
+    dismiss()
     field.current?.focus({ preventScroll: true })
   }
 
@@ -135,20 +141,21 @@ export function DatePicker({ label, value, onChange, formatValue, errorId }: {
 
   return <div className="date-picker" ref={root} onKeyDown={event => {
     if (open && event.key === 'Escape') {
+      event.preventDefault()
       event.stopPropagation()
       close()
     }
   }} onBlur={event => {
-    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) dismiss()
   }}>
     <span className="date-picker-label" id={id + '-label'}>{label}</span>
     <button ref={field} type="button" className="date-picker-field" aria-labelledby={id + '-label ' + id + '-value'}
       aria-invalid={errorId ? true : undefined} aria-describedby={errorId}
       aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id + '-panel' : undefined} onClick={openCalendar}>
       <span id={id + '-value'}>{chosen ? formatValue?.(chosen) ?? value.slice(5).replace('-', '/') + '/' + value.slice(0, 4) : 'MM/DD/YYYY'}</span>
-      <Icon name="date-picker-calendar" size={28} />
+      <Icon name={icon} size={24} />
     </button>
-    <div className="date-picker-panel" id={id + '-panel'} role="dialog" aria-label={`${label} calendar`} hidden={!open} inert={!open}>
+    <div ref={panel} popover="manual" className="date-picker-panel anchored-popup" id={id + '-panel'} role="dialog" aria-label={`${label} calendar`}>
       <header className="date-picker-month">
         <div className="date-picker-month-select">
           <button type="button" className="date-picker-month-trigger" role="combobox"

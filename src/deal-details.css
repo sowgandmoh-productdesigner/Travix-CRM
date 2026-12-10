@@ -9,11 +9,10 @@
 
 .deal-overview-page .surface { box-shadow: none; }
 .deal-overview-page .page-header { min-height: 62px; flex-flow: row wrap; }
-.deal-overview-page .header-actions { flex: none; width: min(574px, 100%); flex-wrap: wrap; gap: 16px; }
-.deal-overview-page .search { width: min(331px, 100%); padding-inline: 11px; }
+.deal-overview-page .header-actions { flex: none; width: min(573px, 100%); flex-wrap: wrap; gap: 16px; }
+.deal-overview-page .search { width: min(330px, 100%); padding-inline: 12px; }
 .deal-overview-page .search input:placeholder-shown { appearance: textfield; }
-.deal-overview-page .notifications summary { width: 44px; }
-.deal-overview-page .page-header .primary { min-width: 167px; gap: 4px; line-height: 24px; }
+.deal-overview-page .page-header .primary { gap: 4px; line-height: 24px; }
 .deal-overview-page h1:focus { outline: none; }
 .deal-overview-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; column-gap: 8px; min-height: 32px; margin-bottom: -8px; color: var(--color-muted); font-size: 12px; line-height: 16px; }
 .deal-overview-breadcrumb img { margin-inline-start: -8px; }

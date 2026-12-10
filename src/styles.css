@@ -41,16 +41,16 @@ button, summary { cursor: pointer; }
 .page-header h1 { font-size: var(--text-page-title); font-weight: 700; line-height: var(--text-page-title--line-height); margin-bottom: 4px; }
 .page-header p, figcaption { color: var(--color-muted); }
 /* Search Small and Button Medium share the 40px Design System height. */
-.header-actions > :is(.search, .primary), .header-actions > .notifications > summary { block-size: 40px; }
+.header-actions > :is(.search, .primary) { block-size: 40px; }
 /* Travix Label/MD size for the shared New Opportunity action. */
-.header-actions > .primary { font-size: var(--text-body); }
+.header-actions > .primary { min-inline-size: 167px; font-size: var(--text-body); }
 .search { min-width: 0; width: 337px; gap: 8px; padding-left: 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
 /* Travix Body/XXS */
 .search input { width: 100%; min-width: 0; outline: none; font-size: 10px; line-height: 12px; text-overflow: ellipsis; }
 .search:focus-within { outline: 2px solid var(--color-info); }
 .search input::placeholder { color: var(--color-muted); opacity: 1; }
 .notifications { position: relative; }
-.notifications summary { width: 40px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 50%; }
+.notifications summary { width: 44px; height: 44px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 50%; }
 .notifications p { top: calc(100% + 8px); right: 0; }
 summary::-webkit-details-marker { display: none; }
 .primary { min-height: 40px; padding: 8px 12px; border-radius: var(--radius-panel); background: var(--color-brand); color: var(--color-on-brand); font-size: 16px; font-weight: 500; }
@@ -145,8 +145,7 @@ summary::-webkit-details-marker { display: none; }
 #sales-pipeline { container-name: sales-pipeline; }
 :is(#dashboard, #sales-pipeline) .page-header { align-items: center; flex-flow: row wrap; }
 :is(#dashboard, #sales-pipeline) .header-actions { max-width: 100%; flex-wrap: wrap; }
-:is(#dashboard, #sales-pipeline) .search { width: 352px; max-width: 100%; padding-inline: 12px 4px; }
-:is(#dashboard, #sales-pipeline) .notifications summary { width: 44px; }
+:is(#dashboard, #sales-pipeline) .search { width: 330px; max-width: 100%; padding-inline: 12px 4px; }
 :is(#dashboard, #sales-pipeline) .metric { padding-block: 7px; }
 #dashboard .panel h2 { min-width: 0; line-height: 24px; overflow-wrap: anywhere; }
 #dashboard .panel header > a { flex: none; }
@@ -158,8 +157,6 @@ summary::-webkit-details-marker { display: none; }
 
 .shell[data-view=dashboard], #dashboard { background: var(--color-canvas); }
 #dashboard { gap: 24px; }
-#dashboard .search { width: 330px; }
-#dashboard .notifications summary { width: 40px; }
 #dashboard :is(.panel, .metric) { box-shadow: 0 1px 2px #0000001a; }
 #dashboard .metric h2 { color: var(--color-muted); font-size: 18px; line-height: 24px; }
 #dashboard .metric { padding-block: 5px; }
@@ -258,7 +255,6 @@ summary::-webkit-details-marker { display: none; }
   color: var(--color-ink);
 }
 #sales-pipeline .search:focus-within { border-color: var(--color-info); outline: none; }
-#sales-pipeline .search { width: 331px; }
 #sales-pipeline :is(.page-header, .metrics) { gap: 16px; }
 #sales-pipeline .page-header .primary { gap: 4px; }
 @container sales-pipeline (width >= 540px) {
@@ -302,6 +298,24 @@ summary::-webkit-details-marker { display: none; }
 .pipeline-option-list [role=option] { padding: 8px; border-radius: var(--radius-panel); background: var(--color-surface); font-size: var(--text-body); line-height: var(--text-body--line-height); cursor: pointer; }
 .pipeline-option-list [role=option]:is(:hover, [data-active=true]) { background: var(--color-border); }
 .pipeline-option-list [aria-selected=true] { background: var(--pipeline-state-pressed); }
+.anchored-popup { position: fixed; inset: auto; margin: 0; overflow: auto; overscroll-behavior: contain; }
+.anchored-popup:not(:popover-open) { display: none; }
+.crm-dropdown-popup:popover-open { display: grid; gap: 4px; }
+.crm-dropdown-popup [role=option] { font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.crm-dropdown-popup [role=option][aria-selected=true] { background: var(--color-brand-surface); color: var(--color-ink); }
+.crm-dropdown:has(.pipeline-select-trigger:focus-visible) .crm-dropdown-popup [data-active=true] { outline: 2px solid var(--color-info); outline-offset: -2px; }
+.crm-dropdown { width: 100%; }
+.crm-dropdown.pipeline-travel-type { width: 174px; }
+.crm-dropdown.pipeline-sort { width: 180px; }
+.crm-dropdown .pipeline-select-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crm-dropdown .pipeline-select-trigger[aria-invalid=true] { border-color: var(--color-danger); }
+.crm-dropdown .pipeline-select-trigger:disabled { background: var(--color-surface-subtle); color: var(--color-muted); cursor: default; }
+.crm-dropdown[data-dropdown=field] .pipeline-select-trigger { padding: 8px; border-color: transparent; font-size: var(--text-body); line-height: var(--text-body--line-height); }
+.crm-dropdown[data-dropdown=text-field] .pipeline-select-trigger { height: 48px; padding-inline: 12px; border-color: var(--color-border); color: var(--color-ink); font-size: var(--text-body); line-height: var(--text-body--line-height); }
+.crm-dropdown[data-dropdown=text-field] .pipeline-select-trigger[data-placeholder=true] { color: var(--color-muted); }
+.crm-dropdown:is([data-dropdown=field], [data-dropdown=text-field]) .pipeline-select-trigger:focus-visible { border-color: var(--color-brand); }
+.crm-dropdown[data-dropdown=text-field] .pipeline-select-trigger[aria-invalid=true] { border-color: var(--color-danger); }
+.crm-dropdown .pipeline-select-trigger[aria-invalid=true]:focus-visible { outline: 1px solid var(--color-info); outline-offset: -2px; }
 .pipeline-filter-icon { position: absolute; inset: 10px 13px auto; height: 20px; pointer-events: none; }
 .pipeline-scope summary { width: 28px; height: 28px; margin: -4px; background: transparent; border-radius: 4px; pointer-events: auto; }
 .pipeline-scope-icon[data-filtered=true] { background: var(--color-brand-surface); border-radius: 4px; }

@@ -62,10 +62,10 @@ export const deals: DashboardDeal[] = [
 ]
 
 export const metrics = [
-  { title: 'Open Deals', value: '12', note: '+2 this month', icon: '7f05c', tone: 'blue' },
-  { title: 'Pending Proposals', value: '5', note: 'Awaiting client response', icon: '1aeac', tone: 'yellow' },
-  { title: 'Pipeline Value', value: '$245,000', note: '+18% vs. last month', icon: '95a2c', tone: 'purple' },
-  { title: 'Won Deals', value: '4', note: '+1 this month', icon: '3e55e', tone: 'green' },
+  { title: 'Open Deals', note: 'Current open pipeline', icon: '7f05c', tone: 'blue' },
+  { title: 'Pending Proposals', note: 'Awaiting client response', icon: '1aeac', tone: 'yellow' },
+  { title: 'Pipeline Value', note: 'Total deal value', icon: '95a2c', tone: 'purple' },
+  { title: 'Won Deals', note: 'Closed as won', icon: '3e55e', tone: 'green' },
 ]
 
 export const navigation = [

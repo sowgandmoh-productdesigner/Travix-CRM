@@ -55,10 +55,20 @@ async function shot(name, locator, height = 1200) {
   for (const image of images) if (image.file) renderedAssets.set(image.file, { ...image, screen: name })
   checks.push(name)
 }
+async function verifyCalendar(calendar) {
+  await wait(calendar)
+  assert(await calendar.evaluate(element => {
+    const bounds = element.getBoundingClientRect()
+    const footer = element.querySelector('footer').getBoundingClientRect()
+    return bounds.top >= 0 && bounds.left >= 0 && bounds.right <= innerWidth &&
+      bounds.bottom <= innerHeight && footer.bottom <= bounds.bottom
+  }))
+}
 async function day(label, offset = 0) {
   const trigger = page.getByRole('button', { name: new RegExp(label) })
   await trigger.click()
   const calendar = page.getByRole('dialog', { name: new RegExp(label + '.*calendar') })
+  await verifyCalendar(calendar)
   if (!offset) return calendar.getByRole('button', { name: 'Today', exact: true }).click()
   const date = new Date()
   date.setDate(date.getDate() + offset)
@@ -66,6 +76,12 @@ async function day(label, offset = 0) {
   await calendar.locator(`[data-date="${iso}"]`).click()
 }
 const value = (locator, data) => locator.fill(data)
+const screenHeader = () => page.locator('main .page-header')
+async function verifyHeader() {
+  const sizes = await screenHeader().locator('.search, .notifications summary, .header-actions > .primary')
+    .evaluateAll(elements => elements.map(element => [element.offsetWidth, element.offsetHeight]))
+  assert.deepEqual(sizes, [[330, 40], [44, 44], [167, 40]])
+}
 const inViewport = locator => locator.evaluate(element => {
   const bounds = element.getBoundingClientRect()
   return bounds.bottom > 0 && bounds.top < innerHeight && bounds.right > 0 && bounds.left < innerWidth
@@ -74,6 +90,8 @@ const inViewport = locator => locator.evaluate(element => {
 try {
   await page.goto(origin)
   await shot('01-dashboard', page.getByRole('heading', { name: 'Sales Dashboard', exact: true }), 1274)
+  assert.equal(await screenHeader().getByRole('searchbox').getAttribute('placeholder'), 'Search accounts, deals, or proposals')
+  await verifyHeader()
   const dashboardAttention = page.getByRole('table', { name: 'Opportunities requiring attention', exact: true })
   assert.deepEqual(await dashboardAttention.getByRole('columnheader').allTextContents(),
     ['Company', 'Request/ Proposal Name', 'Priority', 'Submitted date', 'Status', 'Action'])
@@ -90,6 +108,24 @@ try {
   await shot('04-opportunity', dialog())
   assert.equal(await dialog().evaluate(element => element.offsetWidth), 528)
   await measureResponsive('opportunity')
+  for (const width of [1440, 1280, 1024, 768, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 600 : 1000 })
+    for (const label of ['Departure date', 'Return date']) {
+      const field = dialog().getByRole('button', { name: new RegExp('^' + label) })
+      await field.scrollIntoViewIfNeeded()
+      await field.press('Enter')
+      const calendar = page.getByRole('dialog', { name: new RegExp(label + '.*calendar') })
+      await verifyCalendar(calendar)
+      assert.equal(await calendar.locator('[data-date]').count(), 42)
+      assert.equal(await calendar.locator('.date-picker-weekday').count(), 7)
+      await calendar.getByRole('button', { name: 'Next month', exact: true }).click()
+      await calendar.getByRole('button', { name: 'Previous month', exact: true }).click()
+      await page.keyboard.press('Escape')
+      await calendar.waitFor({ state: 'hidden' })
+      assert(await field.evaluate(element => element === document.activeElement))
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1200 })
   await value(dialog().getByLabel('Number of travelers'), '0')
   await day('Departure date', 2)
   await day('Return date', 1)
@@ -114,7 +150,7 @@ try {
     await value(dialog().getByLabel('Company name'), company)
     await value(dialog().getByLabel('Opportunity name'), 'January QA retreat')
     await value(dialog().getByLabel('Destination'), 'Vancouver')
-    await dialog().getByLabel('Travel Type').selectOption('Package')
+    await chooseOption(dialog().getByRole('combobox', { name: 'Travel Type', exact: true }), 'Package')
     await value(dialog().getByLabel('Number of travelers'), '5')
     await value(dialog().getByLabel('Estimated budget'), '1250.50')
     await day('Departure date', 1)
@@ -137,6 +173,7 @@ try {
   await shot('07-opportunity-created', page.getByText('Opportunity created successfully'))
   await button('Dismiss message').click()
   await shot('02-pipeline-board', card)
+  await verifyHeader()
   assert.equal(await search.inputValue(), '')
   assert.match(await travelType.innerText(), /Travel type: All/)
   assert.equal(await button('Clear Search').count(), 0)
@@ -162,9 +199,11 @@ try {
   await shot('10-qualified-drawer', button('Create Proposal'))
   await button('Deal details').click()
   await shot('11-qualified-details', page.getByRole('heading', { name: 'Deal Details' }))
+  await verifyHeader()
   await link('Create Proposal').click()
   await shot('12-proposal-details', page.getByLabel('Proposal Name'))
-  await value(page.getByLabel('Proposal Type'), 'Corporate Travel')
+  await verifyHeader()
+  await chooseOption(page.getByRole('combobox', { name: 'Proposal Type', exact: true }), 'Corporate Travel')
   await day('Valid Until')
   await button('Continue to Travel Services').click()
   await shot('13-travel-services', page.getByRole('checkbox', { name: 'Flights' }))
@@ -174,7 +213,7 @@ try {
   await shot('14-pricing', terms)
   assert.deepEqual(await terms.evaluate(element => [element.offsetWidth, element.offsetHeight]), [425, 40])
   await terms.press('ArrowDown')
-  await wait(page.getByRole('option', { name: '50% deposit, 50% before departure', exact: true }))
+  await shot('pricing-dropdown-open', page.getByRole('option', { name: '50% deposit, 50% before departure', exact: true }))
   await terms.press('Enter')
   assert.match(await terms.innerText(), /50% deposit/)
   const flightPrice = page.getByRole('textbox', { name: /^Flights/ })
@@ -183,7 +222,15 @@ try {
   await shot('15-pricing-validation', page.getByText('Please enter a valid value.'))
   assert.equal(await button('Continue to Review').isEnabled(), false)
   await value(flightPrice, '350.25')
-  await page.getByLabel('Currency').selectOption('USD')
+  const currency = page.getByRole('combobox', { name: 'Currency', exact: true })
+  await chooseOption(currency, 'USD – US Dollar')
+  assert.deepEqual(await currency.evaluate(element => [element.offsetWidth, element.offsetHeight]), [425, 40])
+  await currency.press('ArrowDown')
+  assert.equal(await page.getByRole('option', { name: 'USD – US Dollar', exact: true }).getAttribute('aria-selected'), 'true')
+  await currency.press('Escape')
+  await currency.press('Tab')
+  assert.equal(await currency.getAttribute('aria-expanded'), 'false')
+  assert.equal(await currency.evaluate(element => element.matches(':focus-visible')), false)
   assert.equal(await button('Continue to Review').isEnabled(), false)
   await button('Confirm prices').click()
   await button('Continue to Review').click()
@@ -224,6 +271,7 @@ try {
   assert.match(await page.getByRole('region', { name: 'Next Step', exact: true }).locator('.badge').innerText(), /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/)
   await link('View Proposal').click()
   await shot('21-view-proposal', page.getByRole('heading', { name: 'View Proposal' }), 1600)
+  await verifyHeader()
   assert.equal(await button('Send Proposal').count(), 0)
   await page.reload()
   await wait(page.getByRole('heading', { name: 'View Proposal' }))
