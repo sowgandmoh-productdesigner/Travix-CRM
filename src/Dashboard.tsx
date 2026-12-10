@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Badge, CrmFeedback, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
 import { deals, metrics, type DashboardDeal, type Deal } from './data'
-import { DealPanel, SalesPipeline, type PipelinePreferences } from './prototype'
+import { DealPanel, matchesPipelineScope, matchesPipelineTravelType, SalesPipeline, type PipelinePreferences } from './prototype'
 import { boardDeals, stageNextSteps, type PipelineStage } from './prototype-data'
 import { DealDetailsOverview } from './DealDetailsOverview'
 import { CreateProposal, defaultDraft } from './CreateProposal'
@@ -22,6 +22,7 @@ export function Dashboard() {
   const currentRecords = useRef(initial.records)
   const [storageError, setStorageError] = useState(initial.error)
   const [feedback, setFeedback] = useState('')
+  const [createdDealId, setCreatedDealId] = useState<string>()
   const [pipelineUnavailable, setPipelineUnavailable] = useState(() =>
     import.meta.env.MODE === 'test' && sessionStorage.getItem('travix-test-pipeline-fail') === '1')
   const { added, drafts: proposalDrafts, progress: progressByDeal } = records
@@ -99,6 +100,13 @@ export function Dashboard() {
     }
     if (window.location.hash) document.getElementById(destination)?.scrollIntoView()
   }, [destination, isDealDetails, isCreateProposal, isPipeline])
+
+  useEffect(() => {
+    if (!isPipeline || !createdDealId) return
+    const action = document.querySelector<HTMLElement>(`#sales-pipeline [data-deal-id="${CSS.escape(createdDealId)}"]`)
+    action?.scrollIntoView({ block: 'nearest' })
+    setCreatedDealId(undefined)
+  }, [createdDealId, isPipeline])
 
   useEffect(() => {
     if (!isPipeline) return
@@ -246,6 +254,13 @@ export function Dashboard() {
 
   function addOpportunity(deal: Deal) {
     if (!commit(previous => ({ ...previous, added: [...previous.added, deal] }))) return false
+    if (!matches(deal)) setQuery('')
+    setPipelinePreferences(previous => ({
+      ...previous,
+      scope: matchesPipelineScope(deal, previous.scope) ? previous.scope : 'All deals',
+      travelType: matchesPipelineTravelType(deal, previous.travelType) ? previous.travelType : 'All',
+    }))
+    setCreatedDealId(deal.id)
     setFeedback('Opportunity created successfully')
     window.location.hash = 'sales-pipeline'
     return true
@@ -271,7 +286,7 @@ export function Dashboard() {
       onDraftChange={changes => {
         if (detailDeal) commit(previous => ({
           ...previous,
-          drafts: { ...previous.drafts, [detailDeal.id]: { ...defaultDraft(detailDeal), ...previous.drafts[detailDeal.id], ...changes } },
+          drafts: { ...previous.drafts, [detailDeal.id]: { ...(previous.drafts[detailDeal.id] ?? defaultDraft(detailDeal)), ...changes } },
         }))
       }}
       query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline} sent={!!savedProposal}

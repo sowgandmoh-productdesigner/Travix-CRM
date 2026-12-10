@@ -1,5 +1,6 @@
 import { deals, type Deal } from './data'
 import { demoTravelDetails } from './demo-travel-details'
+import { calendarDate, type ProposalDraft } from './crm-prototype-store'
 
 export const stages = [
   { name: 'New Inquiry', next: 'Qualified', icon: 'pipeline-dot-inquiry', color: 'var(--color-brand)', probability: 10 },
@@ -100,15 +101,18 @@ export const boardDeals: Deal[] = [...sampleCards.map(([stage, travelType, prior
   }
 }), northstar]
 
-export const proposalExamples: Partial<Record<string, Partial<import('./crm-prototype-store').ProposalDraft>>> = {
-  'northstar-retreat': {
-    proposalType: 'Corporate Travel', validUntil: '2026-12-20',
+export function proposalExample(dealId: string, today = new Date()): Partial<ProposalDraft> | undefined {
+  if (dealId !== northstar.id) return
+  const validUntil = new Date(today)
+  validUntil.setDate(validUntil.getDate() + 10)
+  return {
+    proposalType: 'Corporate Travel', validUntil: calendarDate(validUntil),
     selected: ['flights', 'transfer', 'hotel', 'support'],
     details: { hotel: '5 nights, 4-star hotel' },
     prices: { flights: '6000', transfer: '1000', hotel: '7500', support: '500' },
     paymentTerms: '50% deposit, 50% before departure',
     introduction: 'We’re pleased to present a customized travel proposal for Northstar Consulting’s Corporate Leadership Retreat in Vancouver, including round-trip flights, hotel accommodation, airport transfers, and dedicated support throughout your trip.',
-  },
+  }
 }
 
 export const owners: Record<string, string> = { PK: 'Peter Kabel', SB: 'Sam Brown' }

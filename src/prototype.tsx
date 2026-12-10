@@ -12,6 +12,15 @@ const pipelineViews = [['Board', 'pipeline-board'], ['List', '23faa']] as const
 
 export type PipelinePreferences = { view: 'Board' | 'List'; scope: string; travelType: string; sort: string }
 
+export function matchesPipelineScope(deal: Deal, scope: string) {
+  return (scope !== 'My deals' || deal.owner === 'PK') &&
+    (scope !== 'High priority' || deal.priority === 'High')
+}
+
+export function matchesPipelineTravelType(deal: Deal, travelType: string) {
+  return travelType === 'All' || deal.travelType === travelType
+}
+
 export function PipelineSelect({ label, value, onChange, leadingControl, options, field = false }: {
   label: string
   value: string
@@ -134,9 +143,8 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
   const travelTypes = [...new Set(dataset.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()
   const rows = dataset.filter(deal =>
     matches(deal) &&
-    (scope !== 'My deals' || deal.owner === 'PK') &&
-    (scope !== 'High priority' || deal.priority === 'High') &&
-    (travelType === 'All' || deal.travelType === travelType)
+    matchesPipelineScope(deal, scope) &&
+    matchesPipelineTravelType(deal, travelType)
   ).sort((first, second) => sort === 'Company' ? first.company.localeCompare(second.company) : dollars(second.value) - dollars(first.value))
   const stageGroups = stages.map(stage => ({ ...stage, deals: rows.filter(deal => deal.stage === stage.name) }))
   const overviewGroups = stages.map(stage => ({ ...stage, deals: dataset.filter(deal => deal.stage === stage.name) }))
@@ -161,7 +169,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
     { label: 'Opportunity', width: 30, cell: deal => deal.opportunity },
     { label: 'Stage', width: 15, cell: deal => deal.stage },
     { label: 'Deal value', width: 12, cell: deal => deal.value ?? 'Unavailable' },
-    { label: 'Action', width: 18, cell: deal => <button type="button" className="details-link" onClick={() => onDetails(deal)}>View Details</button> },
+    { label: 'Action', width: 18, cell: deal => <button type="button" className="details-link" data-deal-id={deal.id} onClick={() => onDetails(deal)}>View Details</button> },
   ]
 
   return <>

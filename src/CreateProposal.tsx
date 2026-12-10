@@ -4,7 +4,7 @@ import { DatePicker } from './DatePicker'
 import { containConfirmationTab } from './dialog-focus'
 import { PipelineSelect } from './prototype'
 import type { Deal } from './data'
-import { proposalExamples } from './prototype-data'
+import { proposalExample } from './prototype-data'
 import { calendarDate, isCalendarDate, priceMinor, proposalTotal, type ProposalDraft, type SentProposal } from './crm-prototype-store'
 import './create-proposal.css'
 
@@ -37,7 +37,7 @@ export function defaultDraft(deal: Deal): ProposalDraft {
     introduction: '', selected: [], details: {}, currency: 'CAD', paymentTerms: '',
     pricingNote: '', prices: {}, pricingCurrency: 'CAD',
     ...(deal.id === 'pipeline-0' ? cobaltSample : {}),
-    ...proposalExamples[deal.id],
+    ...proposalExample(deal.id),
   }
 }
 
