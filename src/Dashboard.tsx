@@ -146,11 +146,13 @@ export function Dashboard() {
   }
   const allDeals = [...boardDeals, ...added].map(withProgress)
   const won = allDeals.filter(deal => deal.stage === 'Won').length
+  const pipelineValue = allDeals.reduce((sum, deal) => sum + (Number(deal.value?.replace(/[^\d.]/g, '')) || 0), 0)
   const dashboardValues = [
     { value: allDeals.length - won, note: 'Current open pipeline' },
     { value: allDeals.filter(deal => deal.stage === 'Proposal' && records.sent[deal.id]).length, note: 'Awaiting client response' },
-    { value: new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(
-      allDeals.reduce((sum, deal) => sum + (Number(deal.value?.replace(/[^\d.]/g, '')) || 0), 0)), note: 'Total deal value' },
+    { value: new Intl.NumberFormat('en-CA', {
+      style: 'currency', currency: 'CAD', minimumFractionDigits: Number.isInteger(pipelineValue) ? 0 : 2,
+    }).format(pipelineValue), note: 'Total deal value' },
     { value: won, note: 'Closed as won' },
   ]
 
@@ -222,34 +224,34 @@ export function Dashboard() {
 
   const action = (deal: Deal, label: string) => <button className="details-link" onClick={() => openDetails(boardDeals.find(item => item.id === deal.id) ?? deal)}>{label}</button>
   const attention: Column<Deal>[] = [
-    { label: 'Company', width: 23, cell: company },
-    { label: 'Request/ Proposal Name', width: 22.3, cell: deal => deal.opportunity },
-    { label: 'Type', width: 15.4, cell: deal => <Badge label={(deal as DashboardDeal).requestType} /> },
-    { label: 'Submitted date', width: 15, cell: date },
-    { label: 'Status', width: 12.3, cell: deal => <Badge label={(deal as DashboardDeal).reviewStatus} /> },
-    { label: 'Action', width: 12, cell: deal => action(deal, 'Review') },
+    { label: 'Company', width: 19.8, cell: company },
+    { label: 'Request/ Proposal Name', width: 19.8, cell: deal => deal.opportunity },
+    { label: 'Priority', width: 14.4, cell: deal => <Badge label={deal.priority} /> },
+    { label: 'Submitted date', width: 19.8, cell: date },
+    { label: 'Status', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).reviewStatus} /> },
+    { label: 'Action', width: 11.8, cell: deal => action(deal, 'View Details') },
   ]
   const followUps: Column<DashboardDeal>[] = [
-    { label: 'Company', width: 27, cell: company },
-    { label: 'Destination', width: 22, cell: deal => deal.destination },
-    { label: 'Travel dates', width: 29, cell: deal => deal.travel },
-    { label: 'Status', width: 22, cell: deal => <Badge label={deal.followUpStatus} /> },
+    { label: 'Company', width: 23.3, cell: company },
+    { label: 'Destination', width: 20.9, cell: deal => deal.destination },
+    { label: 'Travel dates', width: 27.9, cell: deal => deal.travel },
+    { label: 'Status', width: 27.9, cell: deal => <Badge label={deal.followUpStatus} /> },
   ]
   const taskOverview: Column<DashboardDeal>[] = [
     { label: 'Task Name', width: 25, cell: deal => deal.task },
-    { label: 'Company', width: 23, cell: company },
+    { label: 'Company', width: 24.7, cell: company },
     { label: 'Due date', width: 20, cell: date },
-    { label: 'Priority', width: 14, cell: deal => <Badge label={deal.taskPriority} /> },
-    { label: 'Status', width: 18, cell: deal => <Badge label={deal.reviewStatus} /> },
+    { label: 'Priority', width: 12.8, cell: deal => <Badge label={deal.taskPriority} /> },
+    { label: 'Status', width: 17.5, cell: deal => <Badge label={deal.reviewStatus} /> },
   ]
   const dealOverview: Column<Deal>[] = [
-    { label: 'Company', width: 21, cell: company },
-    { label: 'Opportunity', width: 20.4, cell: deal => deal.opportunity },
-    { label: 'Deal value', width: 9.9, cell: deal => deal.value },
-    { label: 'Travellers', width: 10.1, cell: deal => deal.travellers },
-    { label: 'Priority', width: 10.6, cell: deal => <Badge label={deal.priority} /> },
-    { label: 'Due date', width: 14, cell: date },
-    { label: 'Action', width: 14, cell: deal => action(deal, 'View deal') },
+    { label: 'Company', width: 19.1, cell: company },
+    { label: 'Opportunity', width: 19.1, cell: deal => deal.opportunity },
+    { label: 'Deal value', width: 10.2, cell: deal => deal.value },
+    { label: 'Travellers', width: 11.5, cell: deal => deal.travellers },
+    { label: 'Priority', width: 10.2, cell: deal => <Badge label={deal.priority} /> },
+    { label: 'Due date', width: 14.7, cell: date },
+    { label: 'Action', width: 15.2, cell: deal => action(deal, 'View Details') },
   ]
 
   function addOpportunity(deal: Deal) {
@@ -306,7 +308,7 @@ export function Dashboard() {
         </Panel>
         <div className="middle-row grid">
           <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-tasks">
-            <DealTable label="Upcoming follow-ups" columns={followUps} rows={taskRows} minWidth={416} />
+            <DealTable label="Upcoming follow-ups" columns={followUps} rows={taskRows} minWidth={428} />
           </Panel>
           <Panel id="task-overview" title="Deal Overview" icon="dashboard-calendar">
             <DealTable label="Tasks by deal" columns={taskOverview} rows={taskRows} minWidth={560} />
@@ -314,9 +316,9 @@ export function Dashboard() {
         </div>
         <div className="bottom-row grid">
           <Panel id="deals" title="Deal Overview" icon="dashboard-attention" destination="#sales-pipeline">
-            <DealTable label="Deal overview" columns={dealOverview} rows={rows} minWidth={790} />
+            <DealTable label="Deal overview" columns={dealOverview} rows={rows} minWidth={782} />
           </Panel>
-          <Panel id="pipeline" title="Travel pipeline" icon="59324" destination="#sales-pipeline"><PipelineChart deals={allDeals} /></Panel>
+          <Panel id="pipeline" title="Travel Request Pipeline" icon="59324" destination="#sales-pipeline"><PipelineChart deals={allDeals} /></Panel>
         </div>
       </>}
     </main>}

@@ -57,7 +57,7 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline 
     <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-2.5">
       {navigation.map(([label, icon, id, activeIcon]) => {
         const isActive = id === activeId
-        const navIcon = isActive && activeIcon ? activeIcon : icon
+        const navIcon = isPipeline && isActive && activeIcon ? activeIcon : icon
         const content = <><Icon name={navIcon} size={20} /><span>{label}</span></>
         const style = 'nav-item flex items-center gap-3 text-left'
         return id
@@ -69,16 +69,16 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline 
       onClick={() => setProfileSelected(selected => !selected)}>
       <span className="avatar"><img src="/figma/93c25.png" alt="" /></span>
       <span className="profile-name">Name</span>
-      <Icon name={profileSelected ? '58e06' : 'dashboard-profile-chevron'} size={20} />
+      <Icon name={profileSelected ? '58e06' : isPipeline ? 'dashboard-profile-chevron' : 'dashboard-profile-up'} size={20} />
     </button>
   </aside>
 }
 
 export function Header({ query, onSearch, onCreate, isPipeline, title, subtitle, unavailable = false }: { query: string; onSearch: (value: string) => void; onCreate: () => void; isPipeline: boolean; title?: string; subtitle?: string; unavailable?: boolean }) {
   return <header className="page-header flex items-center justify-between gap-4">
-    <div><h1 tabIndex={title ? -1 : undefined}>{title ?? (isPipeline ? 'Sales Pipeline' : 'Sale Dashboard')}</h1><p>{subtitle ?? (isPipeline ? 'Track and manage your corporate travel opportunities' : 'Overview of your corporate travel sales activities')}</p></div>
+    <div><h1 tabIndex={title ? -1 : undefined}>{title ?? (isPipeline ? 'Sales Pipeline' : 'Sales Dashboard')}</h1><p>{subtitle ?? (isPipeline ? 'Track and manage your corporate travel opportunities' : 'Overview of your corporate travel sales activities')}</p></div>
     <div className="header-actions flex items-center gap-4">
-      <label className="search flex items-center gap-3">{isPipeline && !title ? <span className="pipeline-search-icon" aria-hidden="true" /> : <Icon name="d2bf5" size={20} />}<input type="search" disabled={unavailable} aria-label="Search account, deals, or proposals" placeholder={isPipeline ? 'Search account, deals, or proposals' : 'Search accounts, deals, proposals'} value={query} onChange={event => onSearch(event.target.value)} /></label>
+      <label className="search flex items-center gap-3">{isPipeline && !title ? <span className="pipeline-search-icon" aria-hidden="true" /> : <Icon name="d2bf5" size={20} />}<input type="search" disabled={unavailable} aria-label="Search account, deals, or proposals" placeholder="Search account, deals, or proposals" value={query} onChange={event => onSearch(event.target.value)} /></label>
       <Disclosure className="notifications" label="Notifications" summary={<Icon name="c6ec2" size={20} />}>
         <p>No new notifications.</p>
       </Disclosure>
@@ -170,7 +170,7 @@ export function PipelineChart({ deals }: { deals: readonly Deal[] }) {
             strokeDashoffset={-offset} />)}
         </g>
       </svg>
-      <div className="donut-label"><strong>{deals.length}</strong><span>Total<br />Requests</span></div>
+      <div className="donut-label"><strong>{deals.length}</strong><span>Total<br />Deals</span></div>
     </div>
     <ul className="legend">
       {segments.map(({ label, percentage, icon }) => <li key={label}>
@@ -178,5 +178,6 @@ export function PipelineChart({ deals }: { deals: readonly Deal[] }) {
         <span>{Math.round(percentage)}%</span>
       </li>)}
     </ul>
+    <figcaption>Shows deal distribution by category, percentage, and total.</figcaption>
   </figure>
 }
