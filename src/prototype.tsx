@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref, type RefObject, type CSSProperties, type ReactNode } from 'react'
 import { DealTable, Disclosure, Icon, MetricCards, PrimaryButton, type Column } from './components'
 import type { Deal, DealActivity } from './data'
-import { getDealDueDate, owners, stages, type PipelineStage } from './prototype-data'
+import { formatCrmDate, getDealDueDate, owners, stages, type PipelineStage } from './prototype-data'
 
 const dollars = (value?: string) => Number(value?.replace(/[^\d.]/g, '')) || 0
 const wholeCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 })
@@ -261,7 +261,7 @@ export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails, 
   const nextStage = stage?.next
   const ownerName = deal?.owner && (owners[deal.owner] ?? deal.owner)
   const dueDate = getDealDueDate(deal)
-  const dueLabel = dueDate ? `Due ${dueDate}` : undefined
+  const dueLabel = dueDate ? `Due ${formatCrmDate(dueDate)}` : undefined
   const nextStepDetails = [dueLabel, ownerName].filter(Boolean).join(' · ')
   const activity = deal?.activity ?? []
   const fields: [string, ReactNode][] = [

@@ -23,6 +23,14 @@ export function getDealDueDate(deal?: Deal) {
   return deal?.nextStepDue === null ? undefined : deal?.nextStepDue ?? deal?.timing?.split(' · ')[0] ?? deal?.date
 }
 
+const crmDateFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'medium' })
+
+export function formatCrmDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  const date = new Date(value + 'T00:00:00Z')
+  return Number.isFinite(date.valueOf()) ? crmDateFormat.format(date) : value
+}
+
 const sampleCards = [
   ["Proposal","Package","High","Cobalt Energy","Executive Leadership Retreat","$14,000",10,"Banff","Feb 3 – Feb 6, 2025","SB","Create and send proposal","Nov 13, 2024 · 3d in stage"],
   ["New Inquiry","Hotels","Medium","Vantage Media","Event Crew Travel","$11,000",18,"Las Vegas","Jan 6 – Jan 10","ML","Discovery call","Nov 15 · 1d in stage"],

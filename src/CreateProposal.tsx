@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CrmFeedback, Header, Icon, PrimaryButton } from './components'
 import { DatePicker } from './DatePicker'
+import { containConfirmationTab } from './dialog-focus'
 import { PipelineSelect } from './prototype'
 import type { Deal } from './data'
 import { proposalExamples } from './prototype-data'
@@ -59,11 +60,17 @@ function ProposalIcon({ name, size = 24 }: { name: string; size?: number }) {
   return <Icon name={`proposal-${name}`} size={size} />
 }
 
-function ProposalCard({ title, icon, children }: { title: string; icon: string; children: ReactNode }) {
+function ProposalCard({ title, icon, children, action }: { title: string; icon: string; children: ReactNode; action?: ReactNode }) {
   return <section className="surface proposal-card" aria-label={title}>
-    <header><Icon name={icon} size={icon === 'proposal-money-bills' ? 20 : 24} /><h2>{title}</h2></header>
+    <header><Icon name={icon} size={icon === 'proposal-money-bills' ? 20 : 24} /><h2>{title}</h2>{action}</header>
     {children}
   </section>
+}
+
+function ProposalEdit({ label, onClick, compact = false }: { label: string; onClick: () => void; compact?: boolean }) {
+  return <button className="deal-overview-icon-button proposal-edit" type="button" aria-label={label} title={label} onClick={onClick}>
+    <Icon name={compact ? 'proposal-edit-sm' : 'deal-overview-edit'} size={compact ? 20 : 24} />
+  </button>
 }
 
 const formats = [
@@ -217,7 +224,6 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
   ] as const
 
   const pricingDetails = <div className="proposal-pricing-details"><ProposalCard title="Pricing Details" icon="proposal-money-bills">
-        {edit && <button type="button" className="details-link" onClick={() => edit('pricing')}>Edit pricing</button>}
         {isReview ? <dl className="deal-overview-travel proposal-travel-tiles">
           <div><dt>Currency</dt><dd>{draft.currency}</dd></div>
           <div><dt>Payment Terms</dt><dd>{draft.paymentTerms}</dd></div>
@@ -239,8 +245,8 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
 
   return <div className="proposal-grid" data-proposal-step={step}>
     <div className="proposal-column">
-      {showDetails && <><ProposalCard title="Proposal Information" icon="proposal-paper">
-        {edit && <button type="button" className="details-link" onClick={() => edit('details')}>Edit proposal details</button>}
+      {showDetails && <><ProposalCard title="Proposal Information" icon="proposal-paper"
+        action={edit && <ProposalEdit label="Edit proposal details" onClick={() => edit('details')} />}>
         {step === 'details' ?
         <div className="proposal-fields">
           <label>Proposal Name<input required value={draft.name} onChange={event => update({ name: event.target.value })} /></label>
@@ -263,8 +269,8 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
           <dt><Icon name={`deal-overview-${icon}`} size={20} />{label}</dt><dd>{value ?? 'Unavailable'}</dd>
         </div>)}</dl>
       </ProposalCard>
-      <ProposalCard title="Included Travel Services" icon="proposal-services">
-        {edit && <button type="button" className="details-link" onClick={() => edit('services')}>Edit travel services</button>}
+      <ProposalCard title="Included Travel Services" icon="proposal-services"
+        action={edit && <ProposalEdit label="Edit travel services" onClick={() => edit('services')} />}>
         {!selected.length && step !== 'services' && <p>No travel services selected.</p>}
         <div className="proposal-service-grid">{services.map(([id, label, description]) => {
           const checked = selected.includes(id)
@@ -279,15 +285,22 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
         })}</div>
       </ProposalCard>
       </>}
-      {showPricing && <><div className="proposal-pricing-breakdown"><ProposalCard title="Pricing Breakdown" icon="proposal-money-bills">
-        <div className="proposal-fields">{services.filter(([id]) => selected.includes(id)).map(([id, label]) => {
+      {showPricing && <><div className="proposal-pricing-breakdown"><ProposalCard title="Pricing Breakdown" icon="proposal-money-bills"
+        action={edit && <ProposalEdit label="Edit pricing" onClick={() => edit('pricing')} compact />}>
+        <div className="proposal-price-rows">{services.filter(([id]) => selected.includes(id)).map(([id, label]) => {
           const raw = draft.prices[id] ?? ''
           const amount = priceMinor(raw, draft.currency)
           const invalid = raw !== '' && (!amount || amount < 0)
-          return isReview ? <div className="proposal-total" key={id}><span>{label}</span><strong>{amount === undefined ? '—' : priceLabel(amount, draft.currency)}</strong></div>
-            : <label key={id}>{label}<input inputMode="decimal" placeholder="Enter price" value={raw} required aria-invalid={invalid} aria-describedby={invalid ? `price-${id}-error` : undefined}
-                onChange={event => update({ prices: { ...draft.prices, [id]: event.target.value } })} />
-              {invalid && <small id={`price-${id}-error`} role="alert">Please enter a valid value.</small>}</label>
+          return <div className="proposal-price-row" key={id}>
+            {isReview ? <span>{label}</span> : <label htmlFor={`price-${id}`}>{label}</label>}
+            {isReview ? <span className="proposal-amount-sm">{amount === undefined ? '—' : priceLabel(amount, draft.currency)}</span>
+              : <div className="proposal-price-field">
+                <input className="proposal-amount-sm" id={`price-${id}`} inputMode="decimal" placeholder="Enter price" value={raw} required
+                  aria-invalid={invalid} aria-describedby={invalid ? `price-${id}-error` : undefined}
+                  onChange={event => update({ prices: { ...draft.prices, [id]: event.target.value } })} />
+                {invalid && <small id={`price-${id}-error`} role="alert">Please enter a valid value.</small>}
+              </div>}
+          </div>
         })}</div>
         <div className="proposal-total"><span>Total Price</span><strong>{total === undefined ? '—' : priceLabel(total, draft.currency)}</strong></div>
         {total === undefined && <p>Complete all prices to calculate the total.</p>}
@@ -339,7 +352,12 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
   const [sending, setSending] = useState(false)
   const pending = useRef(false)
   const confirmation = useRef<HTMLDialogElement>(null)
+  const cancelSend = useRef<HTMLButtonElement>(null)
+  const sendHeading = useRef<HTMLHeadingElement>(null)
   const sendButton = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (sending) sendHeading.current?.focus()
+  }, [sending])
   const isSentView = route.get('view') === 'sent'
   const visibleDeal = isSentView ? sent?.deal : deal
   const requiresQualification = !isSentView && deal?.stage === 'New Inquiry'
@@ -443,16 +461,22 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
       <footer className="surface deal-overview-footer">
         <a href={isSentView || active === 0 ? dealPath : stepPath(stepIds[active - 1])}><Icon name="deal-overview-back" size={24} />Back to {isSentView || active === 0 ? 'Deal Details' : steps[active - 1]}</a>
         {!isSentView && <div><button type="button" aria-disabled="true">Log Activity</button>
-          {step === 'review' ? <button ref={sendButton} type="button" className="primary" onClick={() => { setNotice(''); setSendFailed(false); confirmation.current?.showModal() }}>Send Proposal</button>
+          {step === 'review' ? <button ref={sendButton} type="button" className="primary" onClick={() => {
+            setNotice('')
+            setSendFailed(false)
+            confirmation.current?.showModal()
+            cancelSend.current?.focus()
+          }}>Send Proposal</button>
             : <PrimaryButton type="submit" disabled={step === 'pricing' && !pricingValid}>Continue to {editFromReview && available === 3 ? 'Review' : steps[active + 1]}<Icon name="deal-overview-forward" size={24} /></PrimaryButton>}</div>}
       </footer>
     </form> : <p className="surface proposal-card">{isSentView ? 'This sent proposal is unavailable.' : 'This opportunity is unavailable.'}</p>}
     {draft && visibleDeal && !isSentView && <dialog ref={confirmation} className="surface modal crm-flow-dialog" aria-labelledby="send-title"
       aria-describedby="send-description" data-pending={sending}
+      onKeyDown={containConfirmationTab} onClose={() => sendButton.current?.focus()}
       onCancel={event => { if (pending.current) event.preventDefault() }}>
       <header className="crm-flow-dialog-heading">
         <Icon name="proposal-send-file" size={20} />
-        <h2 id="send-title">{sending ? 'Sending proposal' : 'Send proposal?'}</h2>
+        <h2 ref={sendHeading} tabIndex={-1} id="send-title">{sending ? 'Sending proposal' : 'Send proposal?'}</h2>
         {!sending && <button type="button" aria-label="Close send confirmation" onClick={() => confirmation.current?.close()}><Icon name="deal-panel-close" size={20} /></button>}
       </header>
       <p id="send-description">{sending ? `Please wait while we send your proposal to ${visibleDeal.company}`
@@ -461,7 +485,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
         <div><dt>Proposal</dt><dd>{draft.name}</dd></div>
         <div><dt>Total Price</dt><dd>{total === undefined ? '—' : priceLabel(total, draft.currency)}</dd></div></dl>
       <div className="drawer-actions">
-        <button type="button" className="drawer-secondary" disabled={sending} autoFocus onClick={() => confirmation.current?.close()}>Cancel</button>
+        <button ref={cancelSend} type="button" className="drawer-secondary" disabled={sending} onClick={() => confirmation.current?.close()}>Cancel</button>
         <PrimaryButton disabled={sending} onClick={send}>{sending ? <>Sending ... <span className="proposal-spinner"><Icon name="proposal-sending-spinner" size={16} /></span></> : <>Send Proposal<Icon name="deal-overview-forward" size={24} /></>}</PrimaryButton>
       </div>
     </dialog>}

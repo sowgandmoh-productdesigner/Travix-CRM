@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { Icon, PrimaryButton } from './components'
 import { DatePicker } from './DatePicker'
+import { containConfirmationTab } from './dialog-focus'
 import { isCalendarDate, priceMinor } from './crm-prototype-store'
+import { formatCrmDate } from './prototype-data'
 import type { Deal } from './data'
 
 const fields = [
@@ -12,8 +14,6 @@ const fields = [
   ['travelers', 'Number of travelers', 'Enter number of travelers'],
   ['budget', 'Estimated budget', 'Enter estimated Budget'],
 ] as const
-const dateFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'medium' })
-const formatDate = (date: string) => dateFormat.format(new Date(date + 'T00:00:00Z'))
 
 export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
   dialog: RefObject<HTMLDialogElement | null>
@@ -21,11 +21,18 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
   onCreate: (deal: Deal) => boolean
 }) {
   const confirm = useRef<HTMLDialogElement>(null)
+  const keepEditing = useRef<HTMLButtonElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const leaveTo = useRef<string | null>(null)
   const [departure, setDeparture] = useState('')
   const [arrival, setArrival] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  function openDiscardConfirmation() {
+    if (confirm.current?.open) return
+    confirm.current?.showModal()
+    keepEditing.current?.focus()
+  }
   useEffect(() => {
     function hasEdits() {
       const inputs = form.current && new FormData(form.current)
@@ -36,7 +43,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
       event.stopImmediatePropagation()
       leaveTo.current = location.hash
       history.replaceState(history.state, '', event.oldURL)
-      if (!confirm.current?.open) confirm.current?.showModal()
+      openDiscardConfirmation()
     }
     function guardUnload(event: BeforeUnloadEvent) {
       if (!dialog.current?.open || !hasEdits()) return
@@ -62,7 +69,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
   function requestClose() {
     const inputs = form.current && new FormData(form.current)
     if (departure || arrival || (inputs && fields.some(([name]) => inputs.get(name)))) {
-      if (!confirm.current?.open) confirm.current?.showModal()
+      openDiscardConfirmation()
       return
     }
     close()
@@ -98,7 +105,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
       travellers: travelers,
       departureDate: departure,
       returnDate: arrival,
-      travel: `${formatDate(departure)} – ${formatDate(arrival)}`,
+      travel: `${formatCrmDate(departure)} – ${formatCrmDate(arrival)}`,
       value: budget === undefined ? undefined : new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(budget / 100),
       stage: 'New Inquiry',
       date: new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(new Date()),
@@ -150,7 +157,8 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
         </footer>
       </form>
     </dialog>
-    <dialog ref={confirm} className="surface modal crm-flow-dialog" aria-labelledby="discard-title" aria-describedby="discard-description" onCancel={() => { leaveTo.current = null }}>
+    <dialog ref={confirm} className="surface modal crm-flow-dialog" aria-labelledby="discard-title" aria-describedby="discard-description"
+      onKeyDown={containConfirmationTab} onCancel={() => { leaveTo.current = null }}>
       <header className="crm-flow-dialog-heading"><Icon name="opportunity-discard-warning" size={20} />
         <h2 id="discard-title">Discard unsaved changes?</h2>
         <button type="button" aria-label="Close discard confirmation" onClick={() => { leaveTo.current = null; confirm.current?.close() }}><Icon name="deal-panel-close" size={20} /></button>
@@ -164,7 +172,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
           close()
           if (destination !== null) location.hash = destination
         }}>Discard Changes</button>
-        <PrimaryButton autoFocus onClick={() => { leaveTo.current = null; confirm.current?.close() }}>Keep Editing</PrimaryButton>
+        <PrimaryButton ref={keepEditing} onClick={() => { leaveTo.current = null; confirm.current?.close() }}>Keep Editing</PrimaryButton>
       </div>
     </dialog>
   </>

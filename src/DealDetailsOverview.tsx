@@ -1,7 +1,7 @@
 import { useState, type MouseEventHandler, type ReactNode } from 'react'
 import { CrmFeedback, Header, Icon } from './components'
 import type { Deal, DealTask } from './data'
-import { getDealDueDate, owners, stages } from './prototype-data'
+import { formatCrmDate, getDealDueDate, owners, stages } from './prototype-data'
 
 const tabs = ['Overview', 'Travel Requirements', 'Communication', 'Proposals', 'Activities', 'Documents']
 const unavailable = 'Unavailable'
@@ -103,7 +103,7 @@ function OverviewContent({ deal }: { deal: Deal }) {
             <p>{deal.stageNotes?.[deal.stage] ?? deal.task ?? 'No next step added.'}</p>
           </div>
         </OverviewCard>
-        <OverviewCard id="deal-overview-next" title="Next Step" icon="next-step" action={due && deal.task ? <span className="badge" data-tone="info">{due}</span> : undefined}>
+        <OverviewCard id="deal-overview-next" title="Next Step" icon="next-step" action={due && deal.task ? <span className="badge" data-tone="info">{formatCrmDate(due)}</span> : undefined}>
           <p className="text-muted deal-overview-next-task">{deal.task ?? 'No next step added.'}</p>
         </OverviewCard>
         <OverviewCard id="deal-overview-tasks" title="Tasks & Activities" icon="tasks" action={<InactiveIcon label="Add task" icon="add-task" />}>
