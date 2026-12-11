@@ -2,9 +2,8 @@ import { useLayoutEffect, useRef, useState, type MouseEvent, type Ref, type RefO
 import { DealTable, Disclosure, Icon, MetricCards, PrimaryButton, type Column } from './components'
 import { Dropdown } from './Dropdown'
 import type { Deal, DealActivity } from './data'
-import { formatCrmDate, getDealDueDate, owners, stages, type PipelineStage } from './prototype-data'
+import { dealValue, formatCrmDate, getDealDueDate, isOpenDeal, openPipelineValue, owners, stages, type PipelineStage } from './prototype-data'
 
-const dollars = (value?: string) => Number(value?.replace(/[^\d.]/g, '')) || 0
 const wholeCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 })
 const decimalCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' })
 const currency = { format: (value: number) => (Number.isInteger(value) ? wholeCurrency : decimalCurrency).format(value) }
@@ -70,7 +69,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
     matches(deal) &&
     matchesPipelineScope(deal, scope) &&
     matchesPipelineTravelType(deal, travelType)
-  ).sort((first, second) => sort === 'Company' ? first.company.localeCompare(second.company) : dollars(second.value) - dollars(first.value))
+  ).sort((first, second) => sort === 'Company' ? first.company.localeCompare(second.company) : dealValue(second.value) - dealValue(first.value))
   const stageGroups = stages.map(stage => ({ ...stage, deals: rows.filter(deal => deal.stage === stage.name) }))
   const overviewGroups = stages.map(stage => ({ ...stage, deals: dataset.filter(deal => deal.stage === stage.name) }))
   const emptyState = networkError ? {
@@ -84,8 +83,8 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
     action: 'Clear Filters', run: () => onPreferencesChange({ ...preferences, scope: 'All deals', travelType: 'All' }),
   } : undefined
   const pipelineMetrics = [
-    { value: networkError ? '—' : dataset.filter(deal => deal.stage !== 'Won' && deal.stage !== 'Lost').length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
-    { value: networkError ? '—' : currency.format(dataset.reduce((sum, deal) => sum + dollars(deal.value), 0)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
+    { value: networkError ? '—' : dataset.filter(isOpenDeal).length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
+    { value: networkError ? '—' : currency.format(openPipelineValue(dataset)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
     { value: '—', note: 'Avg Sales Cycle', icon: '95a2c', tone: 'purple' },
     { value: networkError || !dataset.length ? '—' : `${Math.round(dataset.filter(deal => deal.stage === 'Won').length / dataset.length * 100)}%`, note: 'Won share', icon: '3e55e', tone: 'green' },
   ]
@@ -155,7 +154,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
                   <Icon name={icon} size={10} /><h2>{name}</h2><span>{deals.length}</span>
                   <button className="stage-add ml-auto grid place-items-center" type="button" aria-label={`New opportunity in ${name}`} onClick={() => onCreate(name)}><Icon name="pipeline-add" size={20} /></button>
                 </div>
-                <div className="flex flex-wrap justify-between gap-1"><strong>{currency.format(deals.reduce((sum, deal) => sum + dollars(deal.value), 0))}</strong><span>{probability}% win prob.</span></div>
+                <div className="flex flex-wrap justify-between gap-1"><strong>{currency.format(deals.reduce((sum, deal) => sum + dealValue(deal.value), 0))}</strong><span>{probability}% win prob.</span></div>
               </header>
               {deals.map(deal => <PipelineDealCard key={deal.id} deal={deal} onDetails={onDetails} />)}
             </section>,
@@ -207,7 +206,7 @@ export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails, 
   const activity = deal?.activity ?? []
   const fields: [string, ReactNode][] = [
     ['Deal value', deal?.value],
-    ['Weighted value', stage && deal?.value ? currency.format(dollars(deal.value) * stage.probability / 100) : undefined],
+    ['Weighted value', stage && deal?.value ? currency.format(dealValue(deal.value) * stage.probability / 100) : undefined],
     ['Travelers', deal?.travellers === undefined ? undefined : `${deal.travellers} people`],
     ['Travel type', deal?.travelType],
     ['Destination', deal?.destination],

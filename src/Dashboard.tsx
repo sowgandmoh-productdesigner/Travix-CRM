@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Badge, CrmFeedback, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
 import { deals, metrics, type DashboardDeal, type Deal } from './data'
 import { DealPanel, matchesPipelineScope, matchesPipelineTravelType, SalesPipeline, type PipelinePreferences } from './prototype'
-import { boardDeals, demoAwaitingResponse, formatCrmDate, northstarDemo, priorDemoDeals, stageNextSteps, type PipelineStage } from './prototype-data'
+import { boardDeals, demoAwaitingResponse, formatCrmDate, isOpenDeal, northstarDemo, openPipelineValue, priorDemoDeals, stageNextSteps, type PipelineStage } from './prototype-data'
 import { DealDetailsOverview } from './DealDetailsOverview'
 import { CreateProposal, defaultDraft } from './CreateProposal'
 import { NewOpportunityDrawer } from './NewOpportunityDrawer'
@@ -180,16 +180,14 @@ export function Dashboard() {
         : { ...previous, drafts, edited: { ...previous.edited, [deal.id]: updated } }
     })
   }
-  const countOpen = (deals: Deal[]) => deals.filter(deal => deal.stage !== 'Won' && deal.stage !== 'Lost').length
   const countWon = (deals: Deal[]) => deals.filter(deal => deal.stage === 'Won').length
-  const sumValue = (deals: Deal[]) => deals.reduce((sum, deal) => sum + (Number(deal.value?.replace(/[^\d.]/g, '')) || 0), 0)
   const won = countWon(allDeals)
-  const open = countOpen(allDeals)
-  const pipelineValue = sumValue(allDeals)
-  const priorValue = sumValue(priorDemoDeals)
+  const open = allDeals.filter(isOpenDeal).length
+  const pipelineValue = openPipelineValue(allDeals)
+  const priorValue = openPipelineValue(priorDemoDeals)
   const monthly = (difference: number) => `${difference >= 0 ? '+' : ''}${difference} this month`
   const growth = Math.round((pipelineValue - priorValue) / priorValue * 100)
-  const dashboardNotes = [monthly(open - countOpen(priorDemoDeals)), metrics[1].note,
+  const dashboardNotes = [monthly(open - priorDemoDeals.filter(isOpenDeal).length), metrics[1].note,
     `${growth >= 0 ? '+' : ''}${growth}% vs last month`, monthly(won - countWon(priorDemoDeals))]
   const dashboardValues = [
     open,
@@ -272,9 +270,9 @@ export function Dashboard() {
   const attention: Column<Deal>[] = [
     { label: 'Company', width: 19.8, cell: company },
     { label: 'Request/ Proposal Name', width: 19.8, cell: deal => deal.opportunity },
-    { label: 'Priority', accessibleLabel: 'Request type', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).requestType} /> },
+    { label: 'Request Type', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).requestType} /> },
     { label: 'Submitted date', width: 19.8, wrap: true, cell: date },
-    { label: 'Priority', accessibleLabel: 'Status', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).reviewStatus} /> },
+    { label: 'Status', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).reviewStatus} /> },
     { label: 'Action', width: 11.8, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
@@ -288,7 +286,7 @@ export function Dashboard() {
     { label: 'Company', width: 24.7, cell: company },
     { label: 'Due date', width: 20, wrap: true, cell: deal => deal.nextStepDue ? formatCrmDate(deal.nextStepDue) : dashboardExamples.has(deal.id) && !progressByDeal[deal.id] ? date(deal) : '—' },
     { label: 'Priority', width: 12.8, cell: deal => <Badge label={liveTaskIds.has(deal.id) ? deal.priority : deal.taskPriority} /> },
-    { label: 'Priority', accessibleLabel: 'Status', width: 17.5, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.reviewStatus} /> },
+    { label: 'Status', width: 17.5, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.reviewStatus} /> },
   ]
   const dealOverview: Column<Deal>[] = [
     { label: 'Company', width: 19.1, cell: company },
@@ -361,7 +359,7 @@ export function Dashboard() {
         matches={matches} query={query} clearSearch={() => setQuery('')} onDetails={openDetails} onCreate={openCreate}
         preferences={pipelinePreferences} onPreferencesChange={setPipelinePreferences} boardPosition={pipelineBoardPosition} /> : <>
         <MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index], note: dashboardNotes[index] }))} />
-        <Panel id="attention" title="Deal Overview" icon="dashboard-frame-warning"
+        <Panel id="attention" title="Requests & Proposals" icon="dashboard-frame-warning"
           destination={`#deal-details/${northstarDemo.id}`} actionLabel="Open Northstar Consulting deal details">
           <DealTable label="Deals requiring review" columns={attention} rows={rows} minWidth={825} />
         </Panel>
