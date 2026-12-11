@@ -12,6 +12,16 @@ export const stages = [
 
 export type PipelineStage = (typeof stages)[number]['name']
 
+export function isOpenDeal(deal: Deal) {
+  return stages.some(({ name }) => name !== 'Won' && name === deal.stage)
+}
+
+export const dealValue = (value?: string) => Number(value?.replace(/[^\d.]/g, '')) || 0
+
+export function openPipelineValue(deals: readonly Deal[]) {
+  return deals.filter(isOpenDeal).reduce((sum, deal) => sum + dealValue(deal.value), 0)
+}
+
 export const stageNextSteps: Record<PipelineStage, string> = {
   'New Inquiry': 'Confirm the travel requirements',
   Qualified: 'Prepare travel proposal',
@@ -21,7 +31,7 @@ export const stageNextSteps: Record<PipelineStage, string> = {
 }
 
 export function getDealDueDate(deal?: Deal) {
-  return deal?.nextStepDue === null ? undefined : deal?.nextStepDue ?? deal?.timing?.split(' · ')[0] ?? deal?.date
+  return deal?.nextStepDue === null ? undefined : deal?.nextStepDue ?? deal?.timing?.split(' · ')[0]
 }
 
 const crmDateFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'medium' })

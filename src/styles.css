@@ -87,6 +87,7 @@ summary::-webkit-details-marker { display: none; }
 .table-scroll tbody tr:first-child td { height: 64px; padding-top: 8px; }
 .table-scroll tbody tr:not(:last-child) { background: linear-gradient(var(--color-border), var(--color-border)) center bottom / calc(100% - 22px) 1px no-repeat; }
 .cell-content { display: block; overflow: hidden; text-overflow: ellipsis; }
+#dashboard .cell-content[data-wrap] { white-space: normal; overflow-wrap: anywhere; }
 .cell-content:has(button) { overflow: visible; }
 #sales-pipeline .table-scroll { border-radius: 6px; }
 #sales-pipeline .table-scroll :is(th, td):first-child { padding-left: 16px; }

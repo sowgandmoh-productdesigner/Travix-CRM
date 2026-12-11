@@ -2,9 +2,8 @@ import { useLayoutEffect, useRef, useState, type MouseEvent, type Ref, type RefO
 import { DealTable, Disclosure, Icon, MetricCards, PrimaryButton, type Column } from './components'
 import { Dropdown } from './Dropdown'
 import type { Deal, DealActivity } from './data'
-import { formatCrmDate, getDealDueDate, owners, stages, type PipelineStage } from './prototype-data'
+import { dealValue, formatCrmDate, getDealDueDate, isOpenDeal, openPipelineValue, owners, stages, type PipelineStage } from './prototype-data'
 
-const dollars = (value?: string) => Number(value?.replace(/[^\d.]/g, '')) || 0
 const wholeCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 })
 const decimalCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' })
 const currency = { format: (value: number) => (Number.isInteger(value) ? wholeCurrency : decimalCurrency).format(value) }
@@ -70,7 +69,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
     matches(deal) &&
     matchesPipelineScope(deal, scope) &&
     matchesPipelineTravelType(deal, travelType)
-  ).sort((first, second) => sort === 'Company' ? first.company.localeCompare(second.company) : dollars(second.value) - dollars(first.value))
+  ).sort((first, second) => sort === 'Company' ? first.company.localeCompare(second.company) : dealValue(second.value) - dealValue(first.value))
   const stageGroups = stages.map(stage => ({ ...stage, deals: rows.filter(deal => deal.stage === stage.name) }))
   const overviewGroups = stages.map(stage => ({ ...stage, deals: dataset.filter(deal => deal.stage === stage.name) }))
   const emptyState = networkError ? {
@@ -84,8 +83,8 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
     action: 'Clear Filters', run: () => onPreferencesChange({ ...preferences, scope: 'All deals', travelType: 'All' }),
   } : undefined
   const pipelineMetrics = [
-    { value: networkError ? '—' : dataset.filter(deal => deal.stage !== 'Won' && deal.stage !== 'Lost').length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
-    { value: networkError ? '—' : currency.format(dataset.reduce((sum, deal) => sum + dollars(deal.value), 0)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
+    { value: networkError ? '—' : dataset.filter(isOpenDeal).length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
+    { value: networkError ? '—' : currency.format(openPipelineValue(dataset)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
     { value: '—', note: 'Avg Sales Cycle', icon: '95a2c', tone: 'purple' },
     { value: networkError || !dataset.length ? '—' : `${Math.round(dataset.filter(deal => deal.stage === 'Won').length / dataset.length * 100)}%`, note: 'Won share', icon: '3e55e', tone: 'green' },
   ]
@@ -155,7 +154,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
                   <Icon name={icon} size={10} /><h2>{name}</h2><span>{deals.length}</span>
                   <button className="stage-add ml-auto grid place-items-center" type="button" aria-label={`New opportunity in ${name}`} onClick={() => onCreate(name)}><Icon name="pipeline-add" size={20} /></button>
                 </div>
-                <div className="flex flex-wrap justify-between gap-1"><strong>{currency.format(deals.reduce((sum, deal) => sum + dollars(deal.value), 0))}</strong><span>{probability}% win prob.</span></div>
+                <div className="flex flex-wrap justify-between gap-1"><strong>{currency.format(deals.reduce((sum, deal) => sum + dealValue(deal.value), 0))}</strong><span>{probability}% win prob.</span></div>
               </header>
               {deals.map(deal => <PipelineDealCard key={deal.id} deal={deal} onDetails={onDetails} />)}
             </section>,
@@ -166,10 +165,18 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
   </>
 }
 
+const activityTime = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+})
+
 function DrawerActivityItem({ title, detail, current = false }: DealActivity & { current?: boolean }) {
+  const timestamp = detail && /^\d{4}-\d{2}-\d{2}T/.test(detail) ? Date.parse(detail) : NaN
+  const description = detail && /^(?:Just now|\d+ (?:minute|hour|day|week|month|year)s? ago)$/i.test(detail) ? 'Time unavailable' : detail
   return <li className="drawer-activity-item flex items-start" aria-current={current ? 'step' : undefined}>
     <img src={current ? '/figma/deal-activity-current.svg' : '/figma/deal-activity-history.svg'} width={16} height={20} alt="" className="shrink-0" />
-    <div><strong>{title}</strong>{detail && <p className="text-muted">{detail}</p>}</div>
+    <div><strong>{title}</strong>{description && <p className="text-muted">
+      {Number.isFinite(timestamp) ? <time dateTime={detail}>{activityTime.format(timestamp)}</time> : description}
+    </p>}</div>
   </li>
 }
 
@@ -199,7 +206,7 @@ export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails, 
   const activity = deal?.activity ?? []
   const fields: [string, ReactNode][] = [
     ['Deal value', deal?.value],
-    ['Weighted value', stage && deal?.value ? currency.format(dollars(deal.value) * stage.probability / 100) : undefined],
+    ['Weighted value', stage && deal?.value ? currency.format(dealValue(deal.value) * stage.probability / 100) : undefined],
     ['Travelers', deal?.travellers === undefined ? undefined : `${deal.travellers} people`],
     ['Travel type', deal?.travelType],
     ['Destination', deal?.destination],
@@ -225,7 +232,7 @@ export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails, 
   }}>
     <header className="drawer-header">
       <div className="drawer-header-controls">
-        <span className="badge drawer-stage" data-tone="info" aria-live="polite">{deal?.stage}</span>
+        <span className="badge drawer-stage" data-tone={deal?.stage === 'Won' ? 'success' : deal?.stage === 'Lost' ? 'danger' : 'info'} aria-live="polite">{deal?.stage}</span>
         <form method="dialog"><button type="submit" aria-label="Close deal details" className="drawer-close grid place-items-center" autoFocus><Icon name="deal-panel-close" size={20} /></button></form>
       </div>
       <h2 id="details-title">{deal?.company}</h2>

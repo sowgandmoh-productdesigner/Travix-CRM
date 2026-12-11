@@ -278,9 +278,10 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
   useLayoutEffect(() => {
     if (sending) sendHeading.current?.focus()
   }, [sending])
-  const isSentView = route.get('view') === 'sent'
+  const isSentView = route.get('view') === 'sent' || !!sent
   const visibleDeal = isSentView ? sent?.deal : deal
   const requiresQualification = !isSentView && deal?.stage === 'New Inquiry'
+  const closedDeal = !isSentView && (deal?.stage === 'Won' || deal?.stage === 'Lost')
   const draft = isSentView ? sent?.draft : stored ?? (deal && defaultDraft(deal))
   const total = isSentView ? sent?.totalMinor : draft && proposalTotal(draft)
   const detailsValid = !!(draft?.name.trim() && draft.proposalType === 'Corporate Travel' &&
@@ -363,7 +364,8 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
     </nav>
     <Header title={isSentView ? 'View Proposal' : 'Create Proposal'} subtitle={isSentView && visibleDeal ? `Sent to ${visibleDeal.company}.` : visibleDeal ? `Build a tailored travel proposal for ${visibleDeal.company}.` : 'Build a tailored travel proposal.'}
       query={query} onSearch={onSearch} onCreate={onCreate} isPipeline />
-    {requiresQualification ? <p className="surface proposal-card">Move this opportunity to Qualified before creating a proposal.</p>
+    {closedDeal ? <p className="surface proposal-card">This opportunity is closed.</p>
+      : requiresQualification ? <p className="surface proposal-card">Move this opportunity to Qualified before creating a proposal.</p>
       : visibleDeal && draft ? <form className="proposal-form" autoComplete="off" noValidate onSubmit={event => {
       event.preventDefault()
       if (step === 'review' || isSentView) return
@@ -390,7 +392,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
             : <PrimaryButton type="submit" disabled={step === 'pricing' && !pricingValid}>Continue to {editFromReview && available === 3 ? 'Review' : steps[active + 1]}<Icon name="deal-overview-forward" size={24} /></PrimaryButton>}</div>}
       </footer>
     </form> : <p className="surface proposal-card">{isSentView ? 'This sent proposal is unavailable.' : 'This opportunity is unavailable.'}</p>}
-    {draft && visibleDeal && !isSentView && <dialog ref={confirmation} className="surface modal crm-flow-dialog" aria-labelledby="send-title"
+    {draft && visibleDeal && !isSentView && !closedDeal && <dialog ref={confirmation} className="surface modal crm-flow-dialog" aria-labelledby="send-title"
       aria-describedby="send-description" data-pending={sending}
       onKeyDown={containConfirmationTab} onClose={() => sendButton.current?.focus()}
       onCancel={event => { if (pending.current) event.preventDefault() }}>
