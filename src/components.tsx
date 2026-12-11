@@ -102,14 +102,14 @@ export function MetricCards({ items }: { items: readonly Metric[] }) {
   </div>
 }
 
-export function Panel({ id, title, icon, children, destination }: { id: string; title: string; icon: string; children: ReactNode; destination?: string }) {
+export function Panel({ id, title, icon, children, destination, actionLabel = 'Open Sale Pipeline' }: { id: string; title: string; icon: string; children: ReactNode; destination?: string; actionLabel?: string }) {
   const chevron = <Icon name="dashboard-frame-chevron" size={20} />
 
   return <section id={id} aria-labelledby={`${id}-title`} className="panel surface min-w-0">
     <header className="flex items-center gap-3">
       <Icon name={icon} size={20} />
       <h2 id={`${id}-title`} className="grow">{title}</h2>
-      {destination ? <a href={destination} aria-label="Open Sale Pipeline">{chevron}</a> : chevron}
+      {destination ? <a href={destination} aria-label={actionLabel}>{chevron}</a> : chevron}
     </header>
     {children}
   </section>
@@ -131,12 +131,12 @@ export function Badge({ label }: { label?: keyof typeof badgeTones }) {
   return label ? <span className="badge" data-tone={badgeTones[label]}>{label}</span> : '—'
 }
 
-export type Column<Row extends Deal = Deal> = { label: string; width: number; cell: (deal: Row) => ReactNode }
+export type Column<Row extends Deal = Deal> = { label: string; accessibleLabel?: string; width: number; cell: (deal: Row) => ReactNode }
 export function DealTable<Row extends Deal>({ label, columns, rows, minWidth }: { label: string; columns: Column<Row>[]; rows: Row[]; minWidth: number }) {
   return <div className="table-scroll" role="region" aria-label={label} tabIndex={0}>
     <table aria-label={label} style={{ minWidth }}>
       <colgroup>{columns.map(({ width }, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
-      <thead><tr>{columns.map(({ label }, index) => <th key={index} scope="col">{label}</th>)}</tr></thead>
+      <thead><tr>{columns.map(({ label, accessibleLabel }, index) => <th key={index} scope="col" aria-label={accessibleLabel}>{label}</th>)}</tr></thead>
       <tbody>{rows.length ? rows.map(deal => <tr key={deal.id}>
         {columns.map(({ cell }, columnIndex) => {
           const value = cell(deal)

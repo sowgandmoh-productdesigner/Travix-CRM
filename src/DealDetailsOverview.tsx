@@ -142,7 +142,7 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, s
     <Header title="Deal Details" subtitle="View opportunity information, travel requirements, and next steps."
       query={query} onSearch={onSearch} onCreate={onCreate} isPipeline />
     {deal ? <OverviewContent deal={deal} sent={sent} /> : <p className="surface deal-overview-card">This deal is unavailable.</p>}
-    {sent && deal && dismissed !== deal.id && <CrmFeedback tone="success" title="Proposal sent successfully" onDismiss={() => setDismissed(deal.id)}>
+    {sent && deal && dismissed !== deal.id && <CrmFeedback overlay={deal.id === 'northstar-retreat'} tone="success" title="Proposal sent successfully" onDismiss={() => setDismissed(deal.id)}>
       The proposal has been sent to {deal.company}.
     </CrmFeedback>}
     <footer className="surface deal-overview-footer">

@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Badge, CrmFeedback, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
 import { deals, metrics, type DashboardDeal, type Deal } from './data'
 import { DealPanel, matchesPipelineScope, matchesPipelineTravelType, SalesPipeline, type PipelinePreferences } from './prototype'
-import { boardDeals, stageNextSteps, type PipelineStage } from './prototype-data'
+import { boardDeals, demoAwaitingResponse, northstarDemo, priorDemoDeals, stageNextSteps, type PipelineStage } from './prototype-data'
 import { DealDetailsOverview } from './DealDetailsOverview'
 import { CreateProposal, defaultDraft } from './CreateProposal'
 import { NewOpportunityDrawer } from './NewOpportunityDrawer'
-import { emptyRecords, readRecords, recordSend, saveRecords, type CrmRecords, type ProposalDraft } from './crm-prototype-store'
+import { emptyRecords, proposalTotal, readRecords, recordSend, saveRecords, type CrmRecords, type ProposalDraft } from './crm-prototype-store'
 
 export function Dashboard() {
   const [pipelineSidebarOverride, setPipelineSidebarOverride] = useState<boolean>()
@@ -137,19 +137,31 @@ export function Dashboard() {
   }, [progressByDeal])
 
   const matches = (deal: Deal) => [deal.company, deal.opportunity].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))
+  const useNorthstarDemo = !progressByDeal[northstarDemo.id] && !proposalDrafts[northstarDemo.id] && !records.sent[northstarDemo.id]
   const rows = [...deals, ...added].map(withProgress).filter(matches)
   const taskRows = deals.filter(matches)
   const company = (deal: Deal) => deal.company
   const date = (deal: Deal) => deal.date ?? 'Unavailable'
   function withProgress(deal: Deal): Deal {
+    if (deal.id === northstarDemo.id && useNorthstarDemo) return northstarDemo
     return { ...deal, ...progressByDeal[deal.id] }
   }
   const allDeals = [...boardDeals, ...added].map(withProgress)
-  const won = allDeals.filter(deal => deal.stage === 'Won').length
-  const pipelineValue = allDeals.reduce((sum, deal) => sum + (Number(deal.value?.replace(/[^\d.]/g, '')) || 0), 0)
+  const countOpen = (deals: Deal[]) => deals.filter(deal => deal.stage !== 'Won' && deal.stage !== 'Lost').length
+  const countWon = (deals: Deal[]) => deals.filter(deal => deal.stage === 'Won').length
+  const sumValue = (deals: Deal[]) => deals.reduce((sum, deal) => sum + (Number(deal.value?.replace(/[^\d.]/g, '')) || 0), 0)
+  const won = countWon(allDeals)
+  const open = countOpen(allDeals)
+  const pipelineValue = sumValue(allDeals)
+  const priorValue = sumValue(priorDemoDeals)
+  const monthly = (difference: number) => `${difference >= 0 ? '+' : ''}${difference} this month`
+  const growth = Math.round((pipelineValue - priorValue) / priorValue * 100)
+  const dashboardNotes = [monthly(open - countOpen(priorDemoDeals)), metrics[1].note,
+    `${growth >= 0 ? '+' : ''}${growth}% vs last month`, monthly(won - countWon(priorDemoDeals))]
   const dashboardValues = [
-    allDeals.filter(deal => deal.stage !== 'Won' && deal.stage !== 'Lost').length,
-    allDeals.filter(deal => deal.stage === 'Proposal' && records.sent[deal.id]).length,
+    open,
+    allDeals.filter(deal => (deal.stage === 'Proposal' || deal.stage === 'Negotiation') &&
+      (records.sent[deal.id] || demoAwaitingResponse.has(deal.id) || (useNorthstarDemo && deal.id === northstarDemo.id))).length,
     new Intl.NumberFormat('en-CA', {
       style: 'currency', currency: 'CAD', minimumFractionDigits: Number.isInteger(pipelineValue) ? 0 : 2,
     }).format(pipelineValue),
@@ -226,9 +238,9 @@ export function Dashboard() {
   const attention: Column<Deal>[] = [
     { label: 'Company', width: 19.8, cell: company },
     { label: 'Request/ Proposal Name', width: 19.8, cell: deal => deal.opportunity },
-    { label: 'Request type', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).requestType} /> },
+    { label: 'Priority', accessibleLabel: 'Request type', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).requestType} /> },
     { label: 'Submitted date', width: 19.8, cell: date },
-    { label: 'Status', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).reviewStatus} /> },
+    { label: 'Priority', accessibleLabel: 'Status', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).reviewStatus} /> },
     { label: 'Action', width: 11.8, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
@@ -242,7 +254,7 @@ export function Dashboard() {
     { label: 'Company', width: 24.7, cell: company },
     { label: 'Due date', width: 20, cell: date },
     { label: 'Priority', width: 12.8, cell: deal => <Badge label={deal.taskPriority} /> },
-    { label: 'Status', width: 17.5, cell: deal => <Badge label={deal.reviewStatus} /> },
+    { label: 'Priority', accessibleLabel: 'Status', width: 17.5, cell: deal => <Badge label={deal.reviewStatus} /> },
   ]
   const dealOverview: Column<Deal>[] = [
     { label: 'Company', width: 19.1, cell: company },
@@ -270,8 +282,14 @@ export function Dashboard() {
 
   const [routePath, routeQuery] = destination.split('?')
   const detailId = isDealDetails || isCreateProposal ? routePath.slice(routePath.indexOf('/') + 1) : undefined
-  const detailDeal = detailId && [...boardDeals, ...added, ...deals].find(deal => encodeURIComponent(deal.id) === detailId)
-  const savedProposal = detailDeal ? records.sent[detailDeal.id] : undefined
+  const detailDeal = detailId ? [...boardDeals, ...added, ...deals].find(deal => encodeURIComponent(deal.id) === detailId) : undefined
+  const demoDraft = detailDeal && detailDeal.id === northstarDemo.id && useNorthstarDemo
+    ? { ...defaultDraft(northstarDemo), validUntil: '2026-12-20' } : undefined
+  const demoTotal = demoDraft && proposalTotal(demoDraft)
+  const savedProposal = detailDeal ? (records.sent[detailDeal.id] ?? (demoDraft && demoTotal !== undefined ? {
+    id: 'proposal-northstar-retreat', deal: northstarDemo, draft: demoDraft,
+    totalMinor: demoTotal, sentAt: '2026-12-07T12:00:00Z',
+  } : undefined)) : undefined
 
   function sendProposal(deal: Deal, draft: ProposalDraft) {
     const updated = commit(previous => recordSend(previous, deal, draft, new Date()))
@@ -302,8 +320,9 @@ export function Dashboard() {
         }}
         matches={matches} query={query} clearSearch={() => setQuery('')} onDetails={openDetails} onCreate={openCreate}
         preferences={pipelinePreferences} onPreferencesChange={setPipelinePreferences} boardPosition={pipelineBoardPosition} /> : <>
-        <MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index] }))} />
-        <Panel id="attention" title="Deal Overview" icon="dashboard-frame-warning">
+        <MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index], note: dashboardNotes[index] }))} />
+        <Panel id="attention" title="Deal Overview" icon="dashboard-frame-warning"
+          destination={`#deal-details/${northstarDemo.id}`} actionLabel="Open Northstar Consulting deal details">
           <DealTable label="Deals requiring review" columns={attention} rows={rows} minWidth={825} />
         </Panel>
         <div className="middle-row grid">
