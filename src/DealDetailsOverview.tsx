@@ -15,6 +15,7 @@ function TravelNotes({ title, items, empty }: { title: string; items?: readonly 
 }
 
 function OverviewIcon({ name, size = 24 }: { name: string; size?: number }) {
+  if (name === 'overview') return <Icon name="dashboard-frame-warning" size={20} />
   return <Icon name={`deal-overview-${name}`} size={size} />
 }
 
@@ -31,17 +32,22 @@ function OverviewCard({ id, title, icon, action, children }: {
   </section>
 }
 
-function OverviewContent({ deal }: { deal: Deal }) {
+function OverviewContent({ deal, sent }: { deal: Deal; sent: boolean }) {
   const owner = deal.owner && (owners[deal.owner] ?? deal.owner)
   const due = getDealDueDate(deal)
   const summary = [['Deal Value', deal.value], ['Travelers', deal.travellers], ['Travel Dates', deal.travel], ['Destination', deal.destination]]
   const facts = [
     ['Opportunity Name', deal.opportunity], ['Account', deal.company], ['Deal Owner', owner],
     ['Priority', deal.priority ? <span className="badge" data-tone={deal.priority === 'High' ? 'danger' : deal.priority === 'Medium' ? 'warning' : 'success'}>{deal.priority}</span> : undefined],
-    ['Expected Close Date', deal.expectedCloseDate], ['Description', deal.description],
+    ['Expected Close Date', deal.expectedCloseDate && formatCrmDate(deal.expectedCloseDate)], ['Description', deal.description],
   ] as const
+  const departure = Date.parse(deal.departureDate ?? '')
+  const arrival = Date.parse(deal.returnDate ?? '')
+  const compactTravel = Number.isFinite(departure) && Number.isFinite(arrival) && arrival >= departure
+    ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(departure, arrival)
+    : deal.travel
   const travel = [
-    ['Destination', deal.destination, 'destination'], ['Travel Dates', deal.travel, 'dates'],
+    ['Destination', deal.destination, 'destination'], ['Travel Dates', compactTravel, 'dates'],
     ['Travelers', deal.travellers === undefined ? undefined : `${deal.travellers} People`, 'travellers'], ['Travel Type', deal.travelType, 'package'],
   ] as const
   const visited = new Set(deal.stageTrail)
@@ -50,7 +56,10 @@ function OverviewContent({ deal }: { deal: Deal }) {
   }
   const currentIndex = stages.findIndex(({ name }) => name === deal.stage)
   const firstVisit = stages.findIndex(({ name }) => visited.has(name))
-  const checklist = deal.checklist ?? (deal.task ? [{ title: deal.task, status: 'To Do' as const }] : [])
+  const checklist = deal.checklist?.map((task, index) => {
+    const completed = deal.id === 'northstar-retreat' && (sent ? index < 4 : currentIndex >= 1 && index < 2)
+    return completed ? { ...task, status: 'Completed' as const } : task
+  }) ?? (deal.task ? [{ title: deal.task, status: 'To Do' as const }] : [])
 
   return <>
     <section className="surface deal-overview-summary" aria-label="Deal summary">
@@ -85,7 +94,7 @@ function OverviewContent({ deal }: { deal: Deal }) {
         </OverviewCard>
       </div>
       <div className="deal-overview-column">
-        <OverviewCard id="deal-overview-stage" title="Deal Stage" icon="stages">
+        <OverviewCard id="deal-overview-stage" title="Deal stage" icon="stages">
           <ol className="deal-overview-stages" aria-label="Sales stages" dir="ltr">{stages.map(({ name }, index) => {
             const current = index === currentIndex
             const complete = index < currentIndex && visited.has(name)
@@ -106,7 +115,7 @@ function OverviewContent({ deal }: { deal: Deal }) {
         <OverviewCard id="deal-overview-next" title="Next Step" icon="next-step" action={due && deal.task ? <span className="badge" data-tone="info">{formatCrmDate(due)}</span> : undefined}>
           <p className="text-muted deal-overview-next-task">{deal.task ?? 'No next step added.'}</p>
         </OverviewCard>
-        <OverviewCard id="deal-overview-tasks" title="Tasks & Activities" icon="tasks" action={<InactiveIcon label="Add task" icon="add-task" />}>
+        <OverviewCard id="deal-overview-tasks" title="Task & Activities" icon="tasks" action={<InactiveIcon label="Edit tasks" icon="edit" />}>
           {checklist.length ? <ul className="deal-overview-activity">
             {checklist.map(({ title, status }) => <li key={title} data-status={status}>
               <input type="checkbox" aria-label={title} checked={status === 'Completed'} disabled />
@@ -132,7 +141,7 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, s
     </nav>
     <Header title="Deal Details" subtitle="View opportunity information, travel requirements, and next steps."
       query={query} onSearch={onSearch} onCreate={onCreate} isPipeline />
-    {deal ? <OverviewContent deal={deal} /> : <p className="surface deal-overview-card">This deal is unavailable.</p>}
+    {deal ? <OverviewContent deal={deal} sent={sent} /> : <p className="surface deal-overview-card">This deal is unavailable.</p>}
     {sent && deal && dismissed !== deal.id && <CrmFeedback tone="success" title="Proposal sent successfully" onDismiss={() => setDismissed(deal.id)}>
       The proposal has been sent to {deal.company}.
     </CrmFeedback>}

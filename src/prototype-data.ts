@@ -87,6 +87,18 @@ const northstar: Deal = {
   destination: 'Vancouver', departureDate: '2027-01-15', returnDate: '2027-01-20',
   travel: 'Jan 15 – Jan 20, 2027', travelType: 'Package', priority: 'Medium', owner: 'PK',
   primaryContact: { name: 'Sarah Mitchell', role: 'Executive Assistant to CEO' },
+  expectedCloseDate: '2026-12-20',
+  description: 'Corporate leadership retreat for Northstar Consulting, including flights, hotel accommodation, airport transfers, and dedicated travel support.',
+  tripDetails: ['Round-trip flights to Vancouver', 'Hotel accommodation (5 nights, 4-star hotel)', 'Airport transfers'],
+  additionalRequests: ['Meeting space for one half-day', 'Private meeting room for leadership sessions', 'Group dinner reservation for 12 guests'],
+  checklist: [
+    { title: 'Confirm travel dates and destination', status: 'To Do' },
+    { title: 'Confirm travel requirements', status: 'To Do' },
+    { title: 'Prepare proposal', status: 'To Do' },
+    { title: 'Send proposal to client', status: 'To Do' },
+    { title: 'Follow up with the client', status: 'To Do' },
+    { title: 'Schedule client Review', status: 'To Do' },
+  ],
   task: 'Review travel request', activity: [{ title: 'Opportunity created' }],
 }
 

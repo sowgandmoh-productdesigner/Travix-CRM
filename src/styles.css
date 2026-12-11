@@ -159,64 +159,41 @@ summary::-webkit-details-marker { display: none; }
 #dashboard .details-link { text-align: left; white-space: nowrap; }
 #dashboard .legend li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 
-.shell[data-view=dashboard], #dashboard { background: var(--color-canvas); }
-#dashboard { gap: 24px; }
-#dashboard :is(.panel, .metric) { box-shadow: 0 1px 2px #0000001a; }
-#dashboard .metric h2 { color: var(--color-muted); font-size: 18px; line-height: 24px; }
-#dashboard .metric { padding-block: 5px; }
-#dashboard .metric[data-tone=green] h2 { color: var(--color-ink-secondary); font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 400; }
+#dashboard .metric h2 { color: var(--color-ink); font-size: var(--text-body); line-height: var(--text-body--line-height); }
 #dashboard .metric strong { font-size: 26px; letter-spacing: -.4px; }
-#dashboard .panel header { padding-inline: 12px; }
-#dashboard .panel h2 { line-height: 32px; }
 #dashboard .panel { min-height: 0; }
-#dashboard .bottom-row .panel { padding-bottom: 16px; }
-#dashboard .table-scroll { border: 0; box-shadow: inset 0 0 0 1px var(--color-border-subtle); }
-#dashboard #attention .table-scroll { border-radius: 0; box-shadow: none; }
-#dashboard .table-scroll :is(th, td),
-#dashboard :is(.middle-row, .bottom-row) .table-scroll :is(th, td) { padding: 0 4px 0 16px; }
-#dashboard .table-scroll tbody tr:first-child td { padding-top: 8px; }
-#dashboard .table-scroll tbody tr { background: none; }
-#dashboard .cell-content { display: inline-block; max-width: 100%; height: 56px; line-height: 55px; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
-#dashboard .badge { vertical-align: baseline; }
-#dashboard .details-link { font-size: var(--text-body); font-weight: 400; padding-inline: 0; }
-#dashboard .pipeline-chart { grid-template-columns: 71.44px minmax(0, 1fr); column-gap: 34px; row-gap: 24px; align-items: center; padding: 16px 8px; }
-#dashboard .donut-label { gap: 0; font-size: 10px; line-height: 12px; }
-#dashboard .donut-label strong { font-size: 12px; line-height: 16px; color: var(--color-ink); }
-#dashboard .legend { grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; font-size: 10px; line-height: 12px; }
-#dashboard .legend li { min-height: 28px; }
-#dashboard figcaption { grid-column: 1 / -1; justify-self: start; font-size: 12px; line-height: 16px; }
+#dashboard .panel header { min-height: 24px; padding-inline: 12px; gap: 8px; }
+#dashboard .panel h2 { line-height: 24px; }
+#dashboard .table-scroll :is(th, td) { padding-block: 0; }
+#dashboard .details-link { font-size: 16px; font-weight: 500; }
+#dashboard .pipeline-chart { gap: 16px; }
+#dashboard .donut { width: min(131px, 100%); }
+#dashboard .donut-label { gap: 4px; }
+#dashboard .legend { font-size: 10px; line-height: 12px; }
 
-@media (min-width: 1351px) {
-  .shell[data-view=dashboard][data-collapsed=false] { grid-template-columns: 280px minmax(0, 1fr); }
-  .shell[data-view=dashboard][data-collapsed=true] { grid-template-columns: 104px minmax(0, 1fr); }
-  .shell[data-view=dashboard] #dashboard { padding: 32px 12px 54px 6px; }
-  .shell[data-view=dashboard] .sidebar {
-    margin: 12px 12px 0; top: 12px; height: min(1024px, calc(100dvh - 24px)); padding: 0 0 16px;
-    border: 1px solid var(--color-border-subtle); border-radius: var(--radius-panel); box-shadow: 0 4px 6px #0000001a;
-  }
-  .shell[data-view=dashboard] .sidebar .sidebar-heading { position: relative; box-shadow: inset 0 -1px var(--color-brand-border); }
-  .shell[data-view=dashboard] .sidebar[data-collapsed=false] .sidebar-toggle { position: absolute; top: 12px; left: calc(100% - 12px); background: #f2f2f2; border-color: #d4d4d4; border-radius: 16px; }
-  .shell[data-view=dashboard] .sidebar[data-collapsed=true] .sidebar-toggle { position: absolute; top: 12px; left: calc(100% - 15px); }
-  .shell[data-view=dashboard] .sidebar .sidebar-toggle:hover { background: var(--color-border); }
-  .shell[data-view=dashboard] .sidebar .sidebar-toggle:active { background: #d4d4d4; border-color: var(--color-ink-secondary); }
-  .shell[data-view=dashboard] .sidebar[data-collapsed=false] .nav-item[aria-current]:not(:hover) { color: var(--color-ink); background: transparent; }
-  .shell[data-view=dashboard] .sidebar[data-collapsed=false] .profile { margin-inline: 0; }
-  #dashboard .metric { padding-inline: 20px; }
+.shell[data-linked-sidebar] .sidebar-toggle { width: 24px; height: 24px; border-radius: 2px; }
+.shell[data-linked-sidebar] .sidebar[data-collapsed=true] .sidebar-toggle img { transform: none; }
+.shell[data-linked-sidebar] .sidebar-toggle:hover { background: var(--color-surface-subtle); }
+.shell[data-linked-sidebar] .sidebar-toggle:active { background: var(--color-border); border-color: var(--color-ink-secondary); }
+.shell[data-linked-sidebar] .sidebar[data-collapsed=true] .nav-item[aria-current]:not(:hover) { color: var(--color-ink); background: transparent; }
+@media (min-width: 761px) {
+  .shell[data-linked-sidebar][data-collapsed=true] { grid-template-columns: 80px minmax(0, 1fr); }
+  .shell[data-linked-sidebar] .sidebar[data-collapsed=true] { height: min(1024px, 100dvh); }
+  .shell[data-linked-sidebar] .sidebar[data-collapsed=true] .sidebar-heading { position: relative; }
+  .shell[data-linked-sidebar] .sidebar[data-collapsed=true] .sidebar-toggle { position: absolute; inset-inline-end: -20px; top: 0; z-index: 1; }
 }
-
 @container sales-dashboard (width >= 900px) {
   #dashboard .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @container sales-dashboard (width >= 1080px) {
-  #dashboard .middle-row { grid-template-columns: minmax(0, 464fr) minmax(0, 656fr); gap: 22px; align-items: start; }
-  #dashboard #tasks { min-height: 316px; }
+  #dashboard .middle-row { grid-template-columns: minmax(0, 459fr) minmax(0, 653fr); gap: 24px; }
+  #dashboard .middle-row .panel { min-height: 316px; }
 }
 @container sales-dashboard (width >= 1110px) {
-  #dashboard .bottom-row { grid-template-columns: minmax(0, 818fr) minmax(0, 307fr); gap: 17px; align-items: center; }
-  #dashboard #pipeline { min-height: 316px; align-self: stretch; }
-  #dashboard #pipeline .pipeline-chart { padding-bottom: 0; }
-  #dashboard #pipeline h2 { max-width: 177px; margin-inline-end: auto; }
+  #dashboard .bottom-row { grid-template-columns: minmax(0, 846fr) minmax(0, 266fr); gap: 24px; }
+  #dashboard .bottom-row .panel { min-height: 306px; }
 }
+
 @container sales-dashboard (width < 1110px) {
   #dashboard .bottom-row { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   #dashboard .bottom-row .panel { min-height: 0; }

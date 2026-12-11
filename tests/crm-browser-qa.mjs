@@ -46,6 +46,8 @@ async function measureResponsive(screen) {
 async function shot(name, locator, height = 1200) {
   if (locator) await wait(locator)
   await page.setViewportSize({ width: 1440, height })
+  await page.locator('img').evaluateAll(nodes => Promise.all(nodes.filter(img => img.getClientRects().length)
+    .map(img => img.decode())))
   await page.screenshot({ path: join(output, name + '.png'), animations: 'disabled' })
   const images = await page.locator('img').evaluateAll(nodes => nodes.filter(img => img.getClientRects().length).map(img => ({
     file: img.getAttribute('src')?.split('/').at(-1),
@@ -89,12 +91,12 @@ const inViewport = locator => locator.evaluate(element => {
 
 try {
   await page.goto(origin)
-  await shot('01-dashboard', page.getByRole('heading', { name: 'Sales Dashboard', exact: true }), 1274)
-  assert.equal(await screenHeader().getByRole('searchbox').getAttribute('placeholder'), 'Search accounts, deals, or proposals')
+  await shot('01-dashboard', page.getByRole('heading', { name: 'Sales Dashboard', exact: true }))
+  assert.equal(await screenHeader().getByRole('searchbox').getAttribute('placeholder'), 'Search account, deals, or proposals')
   await verifyHeader()
-  const dashboardAttention = page.getByRole('table', { name: 'Opportunities requiring attention', exact: true })
+  const dashboardAttention = page.getByRole('table', { name: 'Deals requiring review', exact: true })
   assert.deepEqual(await dashboardAttention.getByRole('columnheader').allTextContents(),
-    ['Company', 'Request/ Proposal Name', 'Priority', 'Submitted date', 'Status', 'Action'])
+    ['Company', 'Request/ Proposal Name', 'Request type', 'Submitted date', 'Status', 'Action'])
   const sampleRows = await dashboardAttention.getByRole('row').allTextContents()
   assert.equal(sampleRows.length, 4)
   assert.match(sampleRows[1], /Horizon Consulting.*Corporate Travel Package.*July 1, 2024/)
@@ -110,11 +112,11 @@ try {
   assert.match(await chart.innerText(), /Lost\s+0%/)
   assert.deepEqual(await chart.locator('circle').evaluateAll(nodes => nodes.map(node => node.dataset.category)), ['Won', 'In Progress', 'Pending'])
   const expanded = button('Collapse sidebar')
-  assert.deepEqual(await expanded.evaluate(node => [node.offsetWidth, node.offsetHeight]), [28, 28])
+  assert.deepEqual(await expanded.evaluate(node => [node.offsetWidth, node.offsetHeight]), [24, 24])
   await expanded.press('Enter')
   const collapsed = button('Expand sidebar')
   assert.deepEqual(await collapsed.evaluate(node => [node.offsetWidth, node.offsetHeight]), [24, 24])
-  await shot('dashboard-collapsed', collapsed, 1274)
+  await shot('dashboard-collapsed', collapsed)
   await collapsed.press('Enter')
   await button('New Opportunity').click()
   await shot('04-opportunity', dialog())
@@ -339,6 +341,14 @@ try {
   await page.reload()
   assert.equal(await validUntil.innerText(), savedDate)
   assert.equal(await button('Continue to Travel Services').isEnabled(), true)
+  await button('Continue to Travel Services').click()
+  await button('Continue to Pricing').click()
+  await button('Continue to Review').click()
+  await button('Send Proposal').click()
+  await dialog().getByRole('button', { name: 'Send Proposal', exact: true }).click()
+  await shot('northstar-proposal-sent', page.getByText('Proposal sent successfully', { exact: true }))
+  assert.match(await page.getByRole('region', { name: 'Deal Overview', exact: true }).innerText(), /Peter Kabel.*Dec 20, 2026/s)
+  assert.equal(await page.getByRole('region', { name: 'Task & Activities', exact: true }).locator('[data-status=Completed]').count(), 4)
 
   await page.goto(new URL('/#sales-pipeline', origin).href)
   await button('List').click()

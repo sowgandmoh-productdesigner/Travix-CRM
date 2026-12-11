@@ -45,7 +45,7 @@ export function Disclosure({ className, label, children, summary }: { className:
   </details>
 }
 
-export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline }: { collapsed: boolean; toggle: () => void; current: string; onUnavailable: (label: string) => void; isPipeline: boolean }) {
+export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline, linkedFrame }: { collapsed: boolean; toggle: () => void; current: string; onUnavailable: (label: string) => void; isPipeline: boolean; linkedFrame: boolean }) {
   const [profileSelected, setProfileSelected] = useState(false)
   const activeId = isPipeline ? current : 'dashboard'
 
@@ -53,14 +53,15 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline 
     <div className="sidebar-heading">
       <a className="brand flex items-center" href="#dashboard" aria-label="Travel CRM"><Icon name="dashboard-brand" size={32} /><strong>Travel CRM</strong></a>
       <button className="sidebar-toggle grid place-items-center" type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="sidebar-nav" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-        <Icon name={isPipeline ? 'da917' : collapsed ? 'dashboard-toggle-expand' : 'dashboard-toggle-collapse'} size={20} />
+        <Icon name={linkedFrame ? collapsed ? 'dashboard-toggle-expand' : 'dashboard-toggle-collapse' : 'da917'} size={20} />
       </button>
     </div>
     <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-2.5">
       {navigation.map(([label, icon, id, activeIcon]) => {
         const isActive = id === activeId
-        const navIcon = isPipeline && isActive && activeIcon ? activeIcon : icon
-        const content = <><Icon name={navIcon} size={20} /><span>{label}</span></>
+        const navIcon = isActive && activeIcon && (!linkedFrame || !collapsed) ? activeIcon : icon
+        const displayLabel = linkedFrame && id === 'dashboard' ? 'Dashboards' : linkedFrame && id === 'sales-pipeline' ? 'Sales Pipeline' : label
+        const content = <><Icon name={navIcon} size={20} /><span>{displayLabel}</span></>
         const style = 'nav-item flex items-center gap-3 text-left'
         return id
           ? <a className={style} key={label} href={`#${id}`} aria-label={label} aria-current={isActive ? 'page' : undefined} title={label}>{content}</a>
@@ -71,13 +72,13 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline 
       onClick={() => setProfileSelected(selected => !selected)}>
       <span className="avatar"><img src="/figma/93c25.png" alt="" /></span>
       <span className="profile-name">Name</span>
-      <Icon name={profileSelected ? '58e06' : isPipeline ? 'dashboard-profile-chevron' : 'dashboard-profile-up'} size={20} />
+      <Icon name={profileSelected ? '58e06' : 'dashboard-profile-chevron'} size={20} />
     </button>
   </aside>
 }
 
 export function Header({ query, onSearch, onCreate, isPipeline, title, subtitle, unavailable = false }: { query: string; onSearch: (value: string) => void; onCreate: () => void; isPipeline: boolean; title?: string; subtitle?: string; unavailable?: boolean }) {
-  const searchLabel = isPipeline ? 'Search account, deals, or proposals' : 'Search accounts, deals, or proposals'
+  const searchLabel = 'Search account, deals, or proposals'
   return <header className="page-header flex items-center justify-between gap-4">
     <div><h1 tabIndex={title ? -1 : undefined}>{title ?? (isPipeline ? 'Sales Pipeline' : 'Sales Dashboard')}</h1><p>{subtitle ?? (isPipeline ? 'Track and manage your corporate travel opportunities' : 'Overview of your corporate travel sales activities')}</p></div>
     <div className="header-actions flex items-center gap-4">
@@ -102,11 +103,11 @@ export function MetricCards({ items }: { items: readonly Metric[] }) {
 }
 
 export function Panel({ id, title, icon, children, destination }: { id: string; title: string; icon: string; children: ReactNode; destination?: string }) {
-  const chevron = <Icon name="dashboard-panel-chevron" size={24} />
+  const chevron = <Icon name="dashboard-frame-chevron" size={20} />
 
   return <section id={id} aria-labelledby={`${id}-title`} className="panel surface min-w-0">
     <header className="flex items-center gap-3">
-      <Icon name={icon} size={24} />
+      <Icon name={icon} size={20} />
       <h2 id={`${id}-title`} className="grow">{title}</h2>
       {destination ? <a href={destination} aria-label="Open Sale Pipeline">{chevron}</a> : chevron}
     </header>
@@ -173,7 +174,7 @@ export function PipelineChart({ deals }: { deals: readonly Deal[] }) {
             strokeDashoffset={-offset} />)}
         </g>
       </svg>
-      <div className="donut-label"><strong>{deals.length}</strong><span>Total<br />Deals</span></div>
+      <div className="donut-label"><strong>{deals.length}</strong><span>Total<br />Requests</span></div>
     </div>
     <ul className="legend">
       {segments.map(({ label, percentage, icon }) => <li key={label}>
@@ -181,6 +182,5 @@ export function PipelineChart({ deals }: { deals: readonly Deal[] }) {
         <span>{percentage > 0 && percentage < 1 ? '<1' : Math.round(percentage)}%</span>
       </li>)}
     </ul>
-    <figcaption>Shows deal distribution by category, percentage, and total.</figcaption>
   </figure>
 }

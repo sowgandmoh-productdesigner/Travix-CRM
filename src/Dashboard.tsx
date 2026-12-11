@@ -226,10 +226,10 @@ export function Dashboard() {
   const attention: Column<Deal>[] = [
     { label: 'Company', width: 19.8, cell: company },
     { label: 'Request/ Proposal Name', width: 19.8, cell: deal => deal.opportunity },
-    { label: 'Priority', width: 14.4, cell: deal => <Badge label={deal.priority} /> },
+    { label: 'Request type', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).requestType} /> },
     { label: 'Submitted date', width: 19.8, cell: date },
     { label: 'Status', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).reviewStatus} /> },
-    { label: 'Action', width: 11.8, cell: deal => action(deal, 'View Details') },
+    { label: 'Action', width: 11.8, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
     { label: 'Company', width: 23.3, cell: company },
@@ -251,7 +251,7 @@ export function Dashboard() {
     { label: 'Travellers', width: 11.5, cell: deal => deal.travellers },
     { label: 'Priority', width: 10.2, cell: deal => <Badge label={deal.priority} /> },
     { label: 'Due date', width: 14.7, cell: date },
-    { label: 'Action', width: 15.2, cell: deal => action(deal, 'View Details') },
+    { label: 'Action', width: 15.2, cell: deal => action(deal, 'View deal') },
   ]
 
   function addOpportunity(deal: Deal) {
@@ -279,8 +279,8 @@ export function Dashboard() {
     return updated
   }
 
-  return <div className="shell" data-collapsed={sidebarCollapsed} data-view={usesPipelineSidebar ? 'pipeline' : 'dashboard'}>
-    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={isDealDetails || isCreateProposal ? 'sales-pipeline' : destination} onUnavailable={openUnavailable} isPipeline={usesPipelineSidebar} />
+  return <div className="shell" data-collapsed={sidebarCollapsed} data-view={usesPipelineSidebar ? 'pipeline' : 'dashboard'} data-linked-sidebar={!usesPipelineSidebar || isDealDetails || undefined}>
+    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={isDealDetails || isCreateProposal ? 'sales-pipeline' : destination} onUnavailable={openUnavailable} isPipeline={usesPipelineSidebar} linkedFrame={!usesPipelineSidebar || isDealDetails} />
     {storageError && <p className="proposal-notice" role="alert">{storageError}</p>}
     {isCreateProposal ? <CreateProposal key={detailId} deal={detailDeal ? withProgress(detailDeal) : undefined}
       draft={detailDeal ? proposalDrafts[detailDeal.id] : undefined}
@@ -303,22 +303,22 @@ export function Dashboard() {
         matches={matches} query={query} clearSearch={() => setQuery('')} onDetails={openDetails} onCreate={openCreate}
         preferences={pipelinePreferences} onPreferencesChange={setPipelinePreferences} boardPosition={pipelineBoardPosition} /> : <>
         <MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index] }))} />
-        <Panel id="attention" title="Opportunities Requiring Attention" icon="dashboard-attention">
-          <DealTable label="Opportunities requiring attention" columns={attention} rows={rows} minWidth={825} />
+        <Panel id="attention" title="Deal Overview" icon="dashboard-frame-warning">
+          <DealTable label="Deals requiring review" columns={attention} rows={rows} minWidth={825} />
         </Panel>
         <div className="middle-row grid">
-          <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-tasks">
+          <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-frame-warning">
             <DealTable label="Upcoming follow-ups" columns={followUps} rows={taskRows} minWidth={428} />
           </Panel>
-          <Panel id="task-overview" title="Deal Overview" icon="dashboard-calendar">
+          <Panel id="task-overview" title="Opportunities Requesting attention" icon="dashboard-frame-calendar">
             <DealTable label="Tasks by deal" columns={taskOverview} rows={taskRows} minWidth={560} />
           </Panel>
         </div>
         <div className="bottom-row grid">
-          <Panel id="deals" title="Deal Overview" icon="dashboard-attention" destination="#sales-pipeline">
+          <Panel id="deals" title="Deal Overview" icon="dashboard-frame-warning" destination="#sales-pipeline">
             <DealTable label="Deal overview" columns={dealOverview} rows={rows} minWidth={782} />
           </Panel>
-          <Panel id="pipeline" title="Travel Request Pipeline" icon="59324" destination="#sales-pipeline"><PipelineChart deals={allDeals} /></Panel>
+          <Panel id="pipeline" title="Travel Pipeline" icon="dashboard-frame-chart" destination="#sales-pipeline"><PipelineChart deals={allDeals} /></Panel>
         </div>
       </>}
     </main>}
