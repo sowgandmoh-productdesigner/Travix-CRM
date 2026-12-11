@@ -1,5 +1,6 @@
-import { useState, type MouseEventHandler, type ReactNode } from 'react'
+import { useRef, useState, type MouseEventHandler, type ReactNode } from 'react'
 import { CrmFeedback, Header, Icon } from './components'
+import { EditDealDrawer, type DealEditSection } from './EditDealDrawer'
 import type { Deal, DealTask } from './data'
 import { formatCrmDate, getDealDueDate, owners, stages } from './prototype-data'
 
@@ -10,7 +11,7 @@ const taskTones: Record<DealTask['status'], string> = { Completed: 'success', 'I
 function TravelNotes({ title, items, empty }: { title: string; items?: readonly string[]; empty: string }) {
   return <div>
     <h3>{title}</h3>
-    {items?.length ? <ul role="list">{items.map(item => <li key={item}>{item}</li>)}</ul> : <p>{empty}</p>}
+    {items?.length ? <ul role="list">{items.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p>{empty}</p>}
   </div>
 }
 
@@ -19,8 +20,8 @@ function OverviewIcon({ name, size = 24 }: { name: string; size?: number }) {
   return <Icon name={`deal-overview-${name}`} size={size} />
 }
 
-function InactiveIcon({ label, icon }: { label: string; icon: string }) {
-  return <button type="button" className="deal-overview-icon-button" aria-label={label} aria-disabled="true"><OverviewIcon name={icon} /></button>
+function EditIcon({ label, icon, onClick }: { label: string; icon: string; onClick?: MouseEventHandler<HTMLButtonElement> }) {
+  return <button type="button" className="deal-overview-icon-button" aria-label={label} aria-disabled={!onClick || undefined} onClick={onClick}><OverviewIcon name={icon} /></button>
 }
 
 function OverviewCard({ id, title, icon, action, children }: {
@@ -32,7 +33,7 @@ function OverviewCard({ id, title, icon, action, children }: {
   </section>
 }
 
-function OverviewContent({ deal, sent }: { deal: Deal; sent: boolean }) {
+function OverviewContent({ deal, sent, openEdit }: { deal: Deal; sent: boolean; openEdit: (section: DealEditSection, trigger: HTMLButtonElement) => void }) {
   const owner = deal.owner && (owners[deal.owner] ?? deal.owner)
   const due = getDealDueDate(deal)
   const summary = [['Deal Value', deal.value], ['Travelers', deal.travellers], ['Travel Dates', deal.travel], ['Destination', deal.destination]]
@@ -70,7 +71,7 @@ function OverviewContent({ deal, sent }: { deal: Deal; sent: boolean }) {
       <dl>{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? unavailable}</dd></div>)}</dl>
       <div className="deal-overview-summary-actions">
         <span className="badge" data-tone={deal.stage === 'Won' || deal.stage === 'Proposal' ? 'success' : 'info'}>{deal.stage}</span>
-        <InactiveIcon label="Edit deal" icon="edit-summary" />
+        <EditIcon label="Edit deal" icon="edit-summary" onClick={event => openEdit('overview', event.currentTarget)} />
       </div>
     </section>
     <div className="deal-overview-tabs" role="tablist" aria-label="Deal sections">
@@ -80,10 +81,10 @@ function OverviewContent({ deal, sent }: { deal: Deal; sent: boolean }) {
     </div>
     <div id="deal-overview-content" className="deal-overview-columns" role="tabpanel" aria-labelledby="deal-overview-tab">
       <div className="deal-overview-column">
-        <OverviewCard id="deal-overview-facts" title="Deal Overview" icon="overview" action={<InactiveIcon label="Edit deal overview" icon="edit" />}>
+        <OverviewCard id="deal-overview-facts" title="Deal Overview" icon="overview" action={<EditIcon label="Edit deal overview" icon="edit" onClick={event => openEdit('overview', event.currentTarget)} />}>
           <dl className="deal-overview-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? unavailable}</dd></div>)}</dl>
         </OverviewCard>
-        <OverviewCard id="deal-overview-travel" title="Travel Details" icon="travel" action={<InactiveIcon label="Edit travel details" icon="edit" />}>
+        <OverviewCard id="deal-overview-travel" title="Travel Details" icon="travel" action={<EditIcon label="Edit travel details" icon="edit" onClick={event => openEdit('travel', event.currentTarget)} />}>
           <dl className="deal-overview-travel">{travel.map(([label, value, icon]) => <div key={label}>
             <dt><OverviewIcon name={icon} size={20} />{label}</dt><dd>{value ?? unavailable}</dd>
           </div>)}</dl>
@@ -115,7 +116,7 @@ function OverviewContent({ deal, sent }: { deal: Deal; sent: boolean }) {
         <OverviewCard id="deal-overview-next" title="Next Step" icon="next-step" action={due && deal.task ? <span className="badge" data-tone="info">{formatCrmDate(due)}</span> : undefined}>
           <p className="text-muted deal-overview-next-task">{deal.task ?? 'No next step added.'}</p>
         </OverviewCard>
-        <OverviewCard id="deal-overview-tasks" title="Task & Activities" icon="tasks" action={<InactiveIcon label="Edit tasks" icon="edit" />}>
+        <OverviewCard id="deal-overview-tasks" title="Task & Activities" icon="tasks" action={<EditIcon label="Edit tasks" icon="edit" />}>
           {checklist.length ? <ul className="deal-overview-activity">
             {checklist.map(({ title, status }) => <li key={title} data-status={status}>
               <input type="checkbox" aria-label={title} checked={status === 'Completed'} disabled />
@@ -128,11 +129,19 @@ function OverviewContent({ deal, sent }: { deal: Deal; sent: boolean }) {
   </>
 }
 
-export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent }: {
+export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent, travelTypes, onSave }: {
   deal?: Deal; query: string; onSearch: (query: string) => void; onCreate: () => void; onBack: MouseEventHandler<HTMLAnchorElement>
   sent: boolean
+  travelTypes: string[]
+  onSave: (deal: Deal, changes: Partial<Deal>) => boolean
 }) {
   const [dismissed, setDismissed] = useState('')
+  const [edit, setEdit] = useState<{ id: string; section: DealEditSection }>()
+  const editTrigger = useRef<HTMLButtonElement>(null)
+  function closeEdit() {
+    setEdit(undefined)
+    requestAnimationFrame(() => editTrigger.current?.focus())
+  }
   return <main id="deal-details" className="dashboard deal-overview-page flex min-w-0 flex-col">
     <nav className="deal-overview-breadcrumb" aria-label="Breadcrumb">
       <a href="#sales-pipeline" onClick={onBack}>Sale Pipeline</a>
@@ -141,7 +150,12 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, s
     </nav>
     <Header title="Deal Details" subtitle="View opportunity information, travel requirements, and next steps."
       query={query} onSearch={onSearch} onCreate={onCreate} isPipeline />
-    {deal ? <OverviewContent deal={deal} sent={sent} /> : <p className="surface deal-overview-card">This deal is unavailable.</p>}
+    {deal ? <OverviewContent deal={deal} sent={sent} openEdit={(section, trigger) => {
+      editTrigger.current = trigger
+      setEdit({ id: deal.id, section })
+    }} /> : <p className="surface deal-overview-card">This deal is unavailable.</p>}
+    {edit && deal?.id === edit.id && <EditDealDrawer deal={deal} section={edit.section} travelTypes={travelTypes}
+      onSave={changes => onSave(deal, changes)} onClose={closeEdit} />}
     {sent && deal && dismissed !== deal.id && <CrmFeedback overlay={deal.id === 'northstar-retreat'} tone="success" title="Proposal sent successfully" onDismiss={() => setDismissed(deal.id)}>
       The proposal has been sent to {deal.company}.
     </CrmFeedback>}

@@ -143,10 +143,26 @@ export function Dashboard() {
   const company = (deal: Deal) => deal.company
   const date = (deal: Deal) => deal.date ?? 'Unavailable'
   function withProgress(deal: Deal): Deal {
-    if (deal.id === northstarDemo.id && useNorthstarDemo) return northstarDemo
-    return { ...deal, ...progressByDeal[deal.id] }
+    const base = records.edited?.[deal.id] ?? deal
+    if (deal.id === northstarDemo.id && useNorthstarDemo && !records.edited?.[deal.id]) return northstarDemo
+    return { ...base, ...progressByDeal[deal.id] }
   }
   const allDeals = [...boardDeals, ...added].map(withProgress)
+  const travelTypes = [...new Set(boardDeals.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()
+
+  function saveDeal(deal: Deal, changes: Partial<Deal>) {
+    const updated = { ...deal, ...changes }
+    return commit(previous => {
+      const draft = previous.drafts[deal.id]
+      const oldName = defaultDraft(deal).name
+      const newName = defaultDraft(updated).name
+      const drafts = draft && draft.name === oldName && oldName !== newName
+        ? { ...previous.drafts, [deal.id]: { ...draft, name: newName } } : previous.drafts
+      return previous.added.some(item => item.id === deal.id)
+        ? { ...previous, drafts, added: previous.added.map(item => item.id === deal.id ? updated : item) }
+        : { ...previous, drafts, edited: { ...previous.edited, [deal.id]: updated } }
+    })
+  }
   const countOpen = (deals: Deal[]) => deals.filter(deal => deal.stage !== 'Won' && deal.stage !== 'Lost').length
   const countWon = (deals: Deal[]) => deals.filter(deal => deal.stage === 'Won').length
   const sumValue = (deals: Deal[]) => deals.reduce((sum, deal) => sum + (Number(deal.value?.replace(/[^\d.]/g, '')) || 0), 0)
@@ -310,7 +326,7 @@ export function Dashboard() {
         }))
       }}
       query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline} sent={!!savedProposal}
-      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
+      query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} unavailable={isPipeline && pipelineUnavailable} />
       {isPipeline && feedback && <CrmFeedback overlay tone="success" title={feedback} onDismiss={() => setFeedback('')} />}
       {isPipeline ? <SalesPipeline allDeals={allDeals} createdDeals={added.map(withProgress)}
@@ -341,14 +357,13 @@ export function Dashboard() {
         </div>
       </>}
     </main>}
-    <DealPanel dialog={details} deal={selectedDeal && withProgress(selectedDeal)} onMove={moveDeal} onDismiss={restoreDetailFocus} onOpenFullDetails={openFullDetails}
+    <DealPanel dialog={details} deal={selectedDeal && (allDeals.find(deal => deal.id === selectedDeal.id) ?? withProgress(selectedDeal))} onMove={moveDeal} onDismiss={restoreDetailFocus} onOpenFullDetails={openFullDetails}
       onCreateProposal={deal => { details.current?.close(); window.location.hash = `create-proposal/${encodeURIComponent(deal.id)}` }} />
     <dialog ref={placeholder} className="surface modal" aria-labelledby="unavailable-title">
       <h2 id="unavailable-title">{unavailable}</h2>
       <p className="mb-4">This screen isn’t part of this prototype.</p>
       <form method="dialog"><PrimaryButton type="submit">Back</PrimaryButton></form>
     </dialog>
-    <NewOpportunityDrawer dialog={create} onCreate={addOpportunity}
-      travelTypes={[...new Set(boardDeals.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()} />
+    <NewOpportunityDrawer dialog={create} onCreate={addOpportunity} travelTypes={travelTypes} />
   </div>
 }

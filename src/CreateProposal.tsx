@@ -158,6 +158,10 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
         <dl className="deal-overview-travel proposal-travel-tiles">{tiles.map(([label, value, icon]) => <div key={label}>
           <dt><Icon name={`deal-overview-${icon}`} size={20} />{label}</dt><dd>{value ?? 'Unavailable'}</dd>
         </div>)}</dl>
+        {!sent && !isReview && (deal.tripDetails?.length || deal.additionalRequests?.length) ? <div className="deal-overview-travel-more">
+          {([['Trip Details', deal.tripDetails], ['Additional Requests', deal.additionalRequests]] as const).map(([label, items]) =>
+            items?.length ? <div key={label}><h3>{label}</h3><ul role="list">{items.map((item, index) => <li key={index}>{item}</li>)}</ul></div> : null)}
+        </div> : null}
       </ProposalCard>
       <ProposalCard title="Included Travel Services" icon="proposal-services"
         action={edit && <ProposalEdit label="Edit travel services" onClick={() => edit('services')} />}>

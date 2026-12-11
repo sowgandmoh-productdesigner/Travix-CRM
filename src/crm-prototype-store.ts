@@ -28,6 +28,7 @@ export type CrmRecords = {
   version: 1
   revision: number
   added: Deal[]
+  edited?: Record<string, Deal>
   progress: Record<string, DealProgress>
   drafts: Record<string, ProposalDraft>
   sent: Record<string, SentProposal>
@@ -89,6 +90,8 @@ export function readRecords(storage: Pick<Storage, 'getItem'>): CrmRecords {
   if (!isObject(value) || value.version !== 1 || !Number.isSafeInteger(value.revision) || Number(value.revision) < 1 ||
     !Array.isArray(value.added) || !value.added.every(isDeal) ||
     new Set(value.added.map(deal => deal.id)).size !== value.added.length ||
+    (value.edited !== undefined && (!isObject(value.edited) || !Object.entries(value.edited).every(([id, deal]) =>
+      isDeal(deal) && (deal as Deal).id === id))) ||
     !isRecord(value.progress, isProgress) || !isRecord(value.drafts, isDraft) ||
     !isRecord(value.sent, item => isObject(item) && isString(item.id) && isDeal(item.deal) && isDraft(item.draft) &&
       isString(item.sentAt) && Number.isFinite(Date.parse(item.sentAt)) && Number.isSafeInteger(item.totalMinor) && Number(item.totalMinor) >= 0)) {
