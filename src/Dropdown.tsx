@@ -8,7 +8,6 @@ const chevrons = {
   filter: ['pipeline-dropdown-chevron', 20],
   field: ['pricing-dropdown-chevron', 20],
   'text-field': ['proposal-type-chevron', 24],
-  toolbar: ['proposal-format-chevron', 16],
 } as const
 
 export function Dropdown({
@@ -20,7 +19,7 @@ export function Dropdown({
   onChange: (value: string) => void
   leadingControl?: ReactNode
   options: readonly Option[]
-  variant?: 'filter' | 'field' | 'text-field' | 'toolbar'
+  variant?: 'filter' | 'field' | 'text-field'
   placeholder?: string
   required?: boolean
   errorId?: string

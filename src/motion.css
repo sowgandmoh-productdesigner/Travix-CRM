@@ -20,7 +20,7 @@
       outline-color var(--crm-motion-feedback) var(--crm-motion-ease);
   }
 
-  :where(.search, .modal input, .proposal-fields input, .proposal-editor-content,
+  :where(.search, .modal input, .proposal-fields input, .proposal-message textarea,
       .proposal-service input, .deal-overview-activity input) {
     transition: background-color var(--crm-motion-feedback) var(--crm-motion-ease),
       border-color var(--crm-motion-feedback) var(--crm-motion-ease),

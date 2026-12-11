@@ -7,6 +7,7 @@ export type ProposalDraft = {
   proposalType: string
   validUntil: string
   introduction: string
+  introductionFormat?: 'text'
   selected: ServiceId[]
   details: Partial<Record<ServiceId, string>>
   currency: string
@@ -34,7 +35,7 @@ export type CrmRecords = {
 
 const key = 'travix-crm-prototype'
 export const emptyRecords: CrmRecords = { version: 1, revision: 0, added: [], progress: {}, drafts: {}, sent: {} }
-const stages = ['New Inquiry', 'Qualified', 'Proposal', 'Negotiation', 'Won']
+const stages = ['New Inquiry', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost']
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const isString = (value: unknown): value is string => typeof value === 'string'
 const isService = (value: unknown): value is ServiceId => serviceIds.some(id => id === value)
@@ -74,6 +75,7 @@ function isDeal(value: unknown): boolean {
 function isDraft(value: unknown): boolean {
   const text = ['name', 'proposalType', 'validUntil', 'introduction', 'currency', 'paymentTerms', 'pricingNote', 'pricingCurrency']
   return isObject(value) && text.every(field => isString(value[field])) &&
+    (value.introductionFormat === undefined || value.introductionFormat === 'text') &&
     Array.isArray(value.selected) && value.selected.every(isService) &&
     new Set(value.selected).size === value.selected.length &&
     [value.details, value.prices].every(record => isObject(record) &&
@@ -150,7 +152,7 @@ export function followUpDate(sent: Date) {
 
 export function recordSend(records: CrmRecords, deal: Deal, draft: ProposalDraft, now: Date): CrmRecords {
   const totalMinor = proposalTotal(draft)
-  if (records.sent[deal.id] || deal.stage === 'New Inquiry' || totalMinor === undefined ||
+  if (records.sent[deal.id] || deal.stage === 'New Inquiry' || deal.stage === 'Lost' || totalMinor === undefined ||
     !draft.name.trim() || draft.proposalType !== 'Corporate Travel' || !draft.paymentTerms.trim() ||
     !isCalendarDate(draft.validUntil) || draft.validUntil < calendarDate(now)) return records
   const snapshot = { id: `proposal-${deal.id}`, deal: structuredClone(deal), draft: structuredClone(draft), totalMinor, sentAt: now.toISOString() }

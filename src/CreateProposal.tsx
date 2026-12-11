@@ -63,9 +63,9 @@ function ProposalIcon({ name, size = 24 }: { name: string; size?: number }) {
   return <Icon name={`proposal-${name}`} size={size} />
 }
 
-function ProposalCard({ title, icon, children, action }: { title: string; icon: string; children: ReactNode; action?: ReactNode }) {
-  return <section className="surface proposal-card" aria-label={title}>
-    <header><Icon name={icon} size={icon === 'proposal-money-bills' ? 20 : 24} /><h2>{title}</h2>{action}</header>
+function ProposalCard({ title, icon, children, action, className = '' }: { title: string; icon: string; children: ReactNode; action?: ReactNode; className?: string }) {
+  return <section className={`surface proposal-card ${className}`.trim()} aria-label={title}>
+    <header><Icon name={icon} size={icon === 'proposal-money-bills' || icon === 'proposal-client-message' ? 20 : 24} /><h2>{title}</h2>{action}</header>
     {children}
   </section>
 }
@@ -76,130 +76,20 @@ function ProposalEdit({ label, onClick, compact = false }: { label: string; onCl
   </button>
 }
 
-const formats = [
-  ['bold', 'Bold', 'bold'],
-  ['italic', 'Italic', 'italic'],
-  ['underline', 'Underline', 'underline'],
-  ['bullets', 'Bulleted list', 'insertUnorderedList'],
-  ['numbered', 'Numbered list', 'insertOrderedList'],
-] as const
-
-function ProposalEditor({ initial, onChange }: { initial: string; onChange: (value: string) => void }) {
-  const editor = useRef<HTMLDivElement>(null)
-  const original = useRef(initial)
-  const selection = useRef<Range | null>(null)
-  const linkDialog = useRef<HTMLDialogElement>(null)
-  const [link, setLink] = useState('')
-  const [linkError, setLinkError] = useState('')
-  const [activeFormats, setActiveFormats] = useState<string[]>([])
-  const [block, setBlock] = useState('p')
-
-  useEffect(() => {
-    if (editor.current) editor.current.innerHTML = safeIntroduction(original.current)
-  }, [])
-
-  function rememberSelection() {
-    const current = window.getSelection()
-    if (!current?.rangeCount || !editor.current?.contains(current.anchorNode) || !editor.current.contains(current.focusNode)) return
-    selection.current = current.getRangeAt(0).cloneRange()
-    setActiveFormats(formats.flatMap(([, , action]) => document.queryCommandState(action) ? [action] : []))
-    const format = String(document.queryCommandValue('formatBlock')).toLowerCase()
-    setBlock(format === 'h2' || format === 'h3' ? format : 'p')
-  }
-
-  function saveContent() {
-    if (editor.current) onChange(editor.current.innerHTML)
-    rememberSelection()
-  }
-
-  function apply(action: string, value?: string) {
-    const field = editor.current
-    if (!field) return
-    field.focus()
-    if (selection.current && field.contains(selection.current.commonAncestorContainer)) {
-      const current = window.getSelection()
-      current?.removeAllRanges()
-      current?.addRange(selection.current)
-    }
-    document.execCommand(action, false, value)
-    saveContent()
-  }
-
-  function insertLink() {
-    try {
-      const target = new URL(link.trim())
-      if (!['https:', 'http:', 'mailto:'].includes(target.protocol)) throw Error()
-      linkDialog.current?.close()
-      if (selection.current?.collapsed ?? true) {
-        apply('insertText', target.href)
-        const caret = window.getSelection()
-        const node = caret?.anchorNode
-        const end = caret?.anchorOffset ?? 0
-        if (node?.nodeType === Node.TEXT_NODE && end >= target.href.length) {
-          const range = document.createRange()
-          range.setStart(node, end - target.href.length)
-          range.setEnd(node, end)
-          selection.current = range
-        }
-      }
-      apply('createLink', target.href)
-    } catch {
-      setLinkError('Enter a valid web or email link.')
-    }
-  }
-
-  return <div className="proposal-editor">
-    <div className="proposal-toolbar" role="group" aria-label="Introduction formatting">
-      <Dropdown variant="toolbar" label="Paragraph style" value={block} onChange={value => apply('formatBlock', value)}
-        options={[{ value: 'p', label: 'Paragraph' }, { value: 'h2', label: 'Heading 2' }, { value: 'h3', label: 'Heading 3' }]} />
-      {formats.map(([icon, label, action]) => <button key={action} type="button" title={label} aria-label={label}
-        aria-pressed={activeFormats.includes(action)} onMouseDown={event => event.preventDefault()} onClick={() => apply(action)}>
-        <ProposalIcon name={icon} size={18} />
-      </button>)}
-      <button type="button" title="Insert link" aria-label="Insert link" onMouseDown={event => event.preventDefault()} onClick={() => {
-        rememberSelection()
-        setLink('')
-        setLinkError('')
-        linkDialog.current?.showModal()
-      }}><ProposalIcon name="link" size={18} /></button>
-    </div>
-    <div ref={editor} className="proposal-editor-content" role="textbox" aria-label="Proposal Introduction (client-facing)" aria-multiline="true"
-      contentEditable suppressContentEditableWarning onInput={saveContent} onMouseUp={rememberSelection} onKeyUp={rememberSelection}
-      onBlur={rememberSelection} onDrop={event => event.preventDefault()} onPaste={event => {
-        event.preventDefault()
-        document.execCommand('insertText', false, event.clipboardData.getData('text/plain'))
-        saveContent()
-      }} />
-    <dialog ref={linkDialog} className="surface modal proposal-link-dialog" aria-labelledby="proposal-link-title">
-      <h3 id="proposal-link-title">Insert link</h3>
-      <label>Link address<input value={link} autoFocus autoComplete="off" onChange={event => setLink(event.target.value)} onKeyDown={event => {
-        if (event.key === 'Enter') {
-          event.preventDefault()
-          insertLink()
-        }
-      }} /></label>
-      {linkError && <p role="alert">{linkError}</p>}
-      <div><button type="button" onClick={() => linkDialog.current?.close()}>Cancel</button>
-        <PrimaryButton onClick={insertLink}>Insert</PrimaryButton></div>
-    </dialog>
-  </div>
-}
-
 const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
-function safeIntroduction(html: string) {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  const allowed = ['P', 'BR', 'DIV', 'SPAN', 'H2', 'H3', 'B', 'STRONG', 'I', 'EM', 'U', 'OL', 'UL', 'LI', 'A']
-  for (const node of doc.body.querySelectorAll('*')) {
-    if (!allowed.includes(node.tagName)) {
-      node.replaceWith(doc.createTextNode(node.textContent ?? ''))
-      continue
-    }
-    const href = node.tagName === 'A' ? node.getAttribute('href') : null
-    for (const attribute of [...node.attributes]) node.removeAttribute(attribute.name)
-    if (href && /^(https?:\/\/|mailto:)/i.test(href)) node.setAttribute('href', href)
-  }
-  return doc.body.innerHTML
+function introductionText(draft: ProposalDraft) {
+  const { introduction, introductionFormat } = draft
+  if (introductionFormat === 'text' || !/<(?:p|div|br|span|h[23]|ul|ol|li|a|strong|b|em|i|u)\b/i.test(introduction)) return introduction
+  const document = new DOMParser().parseFromString(introduction, 'text/html')
+  document.body.querySelectorAll('script, style').forEach(node => node.remove())
+  document.body.querySelectorAll('a[href]').forEach(link => {
+    const href = link.getAttribute('href')
+    if (href && /^(https?:\/\/|mailto:)/i.test(href) && link.textContent !== href) link.append(` (${href})`)
+  })
+  document.body.querySelectorAll('p, div, h2, h3, li').forEach(node => node.append('\n'))
+  document.body.querySelectorAll('br').forEach(node => node.replaceWith('\n'))
+  return (document.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trimEnd()
 }
 
 function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
@@ -306,9 +196,13 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
         {total === undefined && <p>Complete all prices to calculate the total.</p>}
       </ProposalCard></div>{step === 'pricing' && pricingDetails}</>}
       {showDetails &&
-      <ProposalCard title="Proposal Introduction (client-facing)" icon="proposal-introduction">
-        {step === 'details' ? <ProposalEditor initial={draft.introduction} onChange={introduction => update({ introduction })} />
-          : <div className="proposal-editor-content" dangerouslySetInnerHTML={{ __html: safeIntroduction(draft.introduction) }} />}
+      <ProposalCard title="Proposal Introduction" icon="proposal-client-message" className="proposal-introduction">
+        {step === 'details' ? <label className="proposal-message">Client-facing message
+          <textarea rows={3} autoComplete="off" value={introductionText(draft)}
+            onChange={event => update({ introduction: event.target.value, introductionFormat: 'text' })} />
+        </label> : <div className="proposal-message"><span>Client-facing message</span>
+          <p>{introductionText(draft)}</p>
+        </div>}
       </ProposalCard>}
     </div>
     <div className="proposal-column proposal-aside">

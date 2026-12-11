@@ -52,7 +52,9 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline 
   return <aside className="sidebar flex flex-col" data-collapsed={collapsed}>
     <div className="sidebar-heading">
       <a className="brand flex items-center" href="#dashboard" aria-label="Travel CRM"><Icon name="dashboard-brand" size={32} /><strong>Travel CRM</strong></a>
-      <button className="sidebar-toggle grid place-items-center" type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="sidebar-nav" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><Icon name="da917" size={20} /></button>
+      <button className="sidebar-toggle grid place-items-center" type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="sidebar-nav" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+        <Icon name={isPipeline ? 'da917' : collapsed ? 'dashboard-toggle-expand' : 'dashboard-toggle-collapse'} size={20} />
+      </button>
     </div>
     <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-2.5">
       {navigation.map(([label, icon, id, activeIcon]) => {
@@ -160,14 +162,14 @@ export function PipelineChart({ deals }: { deals: readonly Deal[] }) {
     const percentage = deals.length ? 100 * count / deals.length : 0
     const offset = prior
     prior += percentage
-    return { label, icon, percentage, offset }
+    return { label, icon, percentage, offset, gap: Math.min(0.4, percentage / 2) }
   })
   return <figure className="pipeline-chart" aria-label="Travel pipeline by status">
     <div className="donut">
       <svg viewBox="0 0 162 162" aria-hidden="true">
-        <g fill="none" strokeWidth="18" transform="rotate(-90 81 81)">
-          {segments.filter(({ percentage }) => percentage > 0).map(({ icon, percentage, offset }) => <circle key={icon} cx="81" cy="81" r="72"
-            pathLength="100" stroke={pipelineSwatches[icon]} strokeDasharray={`${Math.max(0, percentage - 0.4)} ${100 - percentage + 0.4}`}
+        <g fill="none" strokeWidth="17.8059" transform="rotate(-90 81 81)">
+          {segments.filter(({ percentage }) => percentage > 0).map(({ label, icon, percentage, offset, gap }) => <circle key={icon} cx="81" cy="81" r="72.09705"
+            data-category={label} pathLength="100" stroke={pipelineSwatches[icon]} strokeDasharray={`${percentage - gap} ${100 - percentage + gap}`}
             strokeDashoffset={-offset} />)}
         </g>
       </svg>
@@ -176,7 +178,7 @@ export function PipelineChart({ deals }: { deals: readonly Deal[] }) {
     <ul className="legend">
       {segments.map(({ label, percentage, icon }) => <li key={label}>
         <span className="flex items-center gap-1"><Icon name={icon} size={10} />{label}</span>
-        <span>{Math.round(percentage)}%</span>
+        <span>{percentage > 0 && percentage < 1 ? '<1' : Math.round(percentage)}%</span>
       </li>)}
     </ul>
     <figcaption>Shows deal distribution by category, percentage, and total.</figcaption>

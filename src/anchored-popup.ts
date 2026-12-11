@@ -17,13 +17,15 @@ export function useAnchoredPopup(
     const gutter = 12
     const gap = 4
     const viewport = window.visualViewport
+    const drawerFooter = trigger.closest('.deal-drawer')?.querySelector('.drawer-actions')
     function place() {
       if (!trigger || !panel) return
       const rect = trigger.getBoundingClientRect()
       const left = viewport?.offsetLeft ?? 0
       const top = viewport?.offsetTop ?? 0
       const right = left + (viewport?.width ?? window.innerWidth)
-      const bottom = top + (viewport?.height ?? window.innerHeight)
+      const viewportBottom = top + (viewport?.height ?? window.innerHeight)
+      const bottom = Math.min(viewportBottom, drawerFooter?.getBoundingClientRect().top ?? viewportBottom)
       const width = right - left - gutter * 2
       panel.style.maxWidth = `${width}px`
       if (matchWidth) panel.style.width = `${rect.width}px`

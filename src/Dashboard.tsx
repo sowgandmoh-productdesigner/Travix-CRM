@@ -148,7 +148,7 @@ export function Dashboard() {
   const won = allDeals.filter(deal => deal.stage === 'Won').length
   const pipelineValue = allDeals.reduce((sum, deal) => sum + (Number(deal.value?.replace(/[^\d.]/g, '')) || 0), 0)
   const dashboardValues = [
-    allDeals.length - won,
+    allDeals.filter(deal => deal.stage !== 'Won' && deal.stage !== 'Lost').length,
     allDeals.filter(deal => deal.stage === 'Proposal' && records.sent[deal.id]).length,
     new Intl.NumberFormat('en-CA', {
       style: 'currency', currency: 'CAD', minimumFractionDigits: Number.isInteger(pipelineValue) ? 0 : 2,

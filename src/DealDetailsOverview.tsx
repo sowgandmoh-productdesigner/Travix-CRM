@@ -140,7 +140,7 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, s
       <a href="#sales-pipeline" onClick={onBack}><OverviewIcon name="back" />Back to Pipeline</a>
       {deal && <div>
         <button type="button" aria-disabled="true">Log Activity</button>
-        {(sent || deal.stage !== 'New Inquiry') && <a className="primary" href={`#create-proposal/${encodeURIComponent(deal.id)}${sent ? '?view=sent' : ''}`}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
+        {(sent || (deal.stage !== 'New Inquiry' && deal.stage !== 'Lost')) && <a className="primary" href={`#create-proposal/${encodeURIComponent(deal.id)}${sent ? '?view=sent' : ''}`}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
       </div>}
     </footer>
   </main>

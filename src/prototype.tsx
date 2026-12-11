@@ -84,7 +84,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
     action: 'Clear Filters', run: () => onPreferencesChange({ ...preferences, scope: 'All deals', travelType: 'All' }),
   } : undefined
   const pipelineMetrics = [
-    { value: networkError ? '—' : dataset.filter(deal => deal.stage !== 'Won').length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
+    { value: networkError ? '—' : dataset.filter(deal => deal.stage !== 'Won' && deal.stage !== 'Lost').length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
     { value: networkError ? '—' : currency.format(dataset.reduce((sum, deal) => sum + dollars(deal.value), 0)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
     { value: '—', note: 'Avg Sales Cycle', icon: '95a2c', tone: 'purple' },
     { value: networkError || !dataset.length ? '—' : `${Math.round(dataset.filter(deal => deal.stage === 'Won').length / dataset.length * 100)}%`, note: 'Won share', icon: '3e55e', tone: 'green' },
@@ -213,7 +213,7 @@ export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails, 
     </span>],
   ]
 
-  return <dialog ref={dialog} className="deal-drawer" aria-labelledby="details-title"
+  return <dialog ref={dialog} className="deal-drawer" data-stage={deal?.stage} aria-labelledby="details-title"
     onPointerDown={event => { pressedBackdrop.current = isDrawerBackdrop(event) }}
     onClick={event => {
       if (pressedBackdrop.current && isDrawerBackdrop(event)) event.currentTarget.close()
