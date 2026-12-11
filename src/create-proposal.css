@@ -54,18 +54,24 @@
 .proposal-service input:checked { background: var(--color-brand); border-color: var(--color-brand); }
 .proposal-service input:checked::after { content: ''; width: 11px; height: 6px; border: solid var(--color-on-brand); border-width: 0 0 1px 1px; transform: translateY(-1px) rotate(-45deg); }
 
-.proposal-summary { display: grid; gap: 16px; width: min(100%, 358px); }
-.proposal-summary:has(.proposal-summary-overview > img) { min-height: 240px; }
+.proposal-summary-card { border-radius: var(--radius-dashboard-panel); }
+.proposal-summary-card > header { min-height: 24px; margin-bottom: 12px; gap: 8px; }
+[data-proposal-step="review"] .proposal-summary-card > header { margin-bottom: 8px; }
+.proposal-summary-card h2 { line-height: 24px; }
+.proposal-summary { display: grid; gap: 16px; }
 .proposal-summary-overview { display: flex; align-items: start; gap: 16px; }
-.proposal-summary-overview > img { flex: none; width: 136px; height: 175px; object-fit: cover; border-radius: var(--radius-panel); }
-.proposal-summary-facts { min-width: 0; flex: 1; }
-.proposal-summary-facts h3 { font-size: 18px; font-weight: 700; line-height: 24px; }
+.proposal-destination-image { flex: none; width: min(197px, 50%); aspect-ratio: 197 / 187; object-fit: cover; border-radius: var(--radius-dashboard-panel); }
+[data-proposal-step="review"] .proposal-destination-image { width: min(229px, 50%); aspect-ratio: 229 / 175; }
+.proposal-destination-placeholder { display: grid; place-content: center; justify-items: center; gap: 8px; padding: 8px; text-align: center; background: var(--color-surface-subtle); color: var(--color-muted); }
+.proposal-summary-facts { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.proposal-summary-facts, .proposal-destination-placeholder { font-size: var(--text-body); line-height: var(--text-body--line-height); }
+.proposal-summary-facts h3 { font-weight: 700; }
 .proposal-summary-facts p { margin-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-muted); }
 .proposal-summary-facts ul { display: grid; gap: 8px; margin-top: 8px; }
-.proposal-summary-facts li { display: flex; align-items: flex-start; gap: 8px; }
-.proposal-summary-facts li img { margin-top: 1px; }
-.proposal-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle); font-weight: 500; font-size: 18px; line-height: 28px; }
-.proposal-total strong { font-size: 24px; font-weight: 700; line-height: 32px; }
+.proposal-summary-facts li { display: flex; align-items: center; gap: 8px; }
+.proposal-summary-facts li img { flex: none; }
+.proposal-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle); font-size: 16px; line-height: 24px; }
+.proposal-total strong { font-size: 20px; font-weight: 700; line-height: 28px; }
 .proposal-card .proposal-edit { margin-inline-start: auto; }
 .proposal-edit:hover { background: var(--color-surface-subtle); }
 .proposal-price-rows, .proposal-price-field { display: grid; gap: 8px; }
@@ -140,9 +146,6 @@
 .pipeline-result-state h2 { line-height: 28px; margin-bottom: 12px; }
 .pipeline-result-state p { font-size: 14px; line-height: 20px; max-width: 370px; }
 .pipeline-result-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--color-brand); border-radius: 8px; }
-.proposal-summary:has(.proposal-vancouver) { width: 100%; }
-.proposal-summary-overview .proposal-vancouver { width: min(197px, 50%); height: auto; aspect-ratio: 197 / 187; }
-[data-proposal-step="review"] .proposal-summary-overview .proposal-vancouver { width: min(229px, 50%); aspect-ratio: 229 / 175; }
 [data-proposal-step="pricing"] { grid-template-columns: minmax(0, 459fr) minmax(0, 653fr); }
 [data-proposal-step="review"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 [data-proposal-step="review"] .proposal-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

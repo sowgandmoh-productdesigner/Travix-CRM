@@ -48,6 +48,26 @@ const currencies = [
   { value: 'USD', label: 'USD – US Dollar' },
 ]
 const paymentTerms = ['50% deposit, 50% before departure']
+const destinationImages: Readonly<Record<string, { src: string; alt: string }>> = {
+  vancouver: { src: '/figma/proposal-vancouver.png', alt: 'Vancouver waterfront and mountains' },
+  banff: { src: '/figma/proposal-banff.png', alt: 'Mountain lake in Banff' },
+}
+
+function DestinationImage({ destination }: { destination?: string }) {
+  const city = destination?.split(',')[0].trim().toLowerCase()
+  const image = city && Object.hasOwn(destinationImages, city) ? destinationImages[city] : undefined
+  const [failed, setFailed] = useState<string>()
+
+  if (image && failed !== image.src) {
+    return <img className="proposal-destination-image" src={image.src} alt={image.alt}
+      onError={() => setFailed(image.src)} />
+  }
+  return <div className="proposal-destination-image proposal-destination-placeholder">
+    <ProposalIcon name="summary-location" />
+    <span>Destination photo unavailable</span>
+  </div>
+}
+
 const priceLabel = (minor: number, currency: string) => new Intl.NumberFormat('en-CA', {
   style: 'currency', currency, currencyDisplay: 'code', minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
 }).format(minor / 100)
@@ -63,9 +83,11 @@ function ProposalIcon({ name, size = 24 }: { name: string; size?: number }) {
   return <Icon name={`proposal-${name}`} size={size} />
 }
 
-function ProposalCard({ title, icon, children, action, className = '' }: { title: string; icon: string; children: ReactNode; action?: ReactNode; className?: string }) {
+function ProposalCard({ title, icon, children, action, className = '', iconSize = icon === 'proposal-money-bills' || icon === 'proposal-client-message' ? 20 : 24 }: {
+  title: string; icon: string; children: ReactNode; action?: ReactNode; className?: string; iconSize?: number
+}) {
   return <section className={`surface proposal-card ${className}`.trim()} aria-label={title}>
-    <header><Icon name={icon} size={icon === 'proposal-money-bills' || icon === 'proposal-client-message' ? 20 : 24} /><h2>{title}</h2>{action}</header>
+    <header><Icon name={icon} size={iconSize} /><h2>{title}</h2>{action}</header>
     {children}
   </section>
 }
@@ -210,11 +232,11 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
       </ProposalCard>}
     </div>
     <div className="proposal-column proposal-aside">
-      <ProposalCard title="Proposal Summary" icon="proposal-paper">
+      <ProposalCard title="Proposal Summary" icon={isReview ? 'proposal-paper' : 'proposal-summary-paperclip'}
+        iconSize={isReview ? 24 : 20} className="proposal-summary-card">
         <div className="proposal-summary">
           <div className="proposal-summary-overview">
-            {isCobalt && <img src="/figma/proposal-banff.png" alt="Mountain lake in Banff" width={136} height={175} />}
-            {deal.id === 'northstar-retreat' && <img className="proposal-vancouver" src="/figma/proposal-vancouver.png" alt="Vancouver waterfront and mountains" width={197} height={187} />}
+            <DestinationImage key={deal.destination} destination={deal.destination} />
             <div className="proposal-summary-facts">
               <h3>{deal.company}</h3><p>{deal.opportunity}</p>
               <ul>{summary.map(([icon, value]) => value && <li key={icon}><ProposalIcon name={icon} size={18} />{value}</li>)}</ul>
