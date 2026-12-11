@@ -131,16 +131,16 @@ export function Badge({ label }: { label?: keyof typeof badgeTones }) {
   return label ? <span className="badge" data-tone={badgeTones[label]}>{label}</span> : '—'
 }
 
-export type Column<Row extends Deal = Deal> = { label: string; accessibleLabel?: string; width: number; cell: (deal: Row) => ReactNode }
+export type Column<Row extends Deal = Deal> = { label: string; accessibleLabel?: string; width: number; wrap?: boolean; cell: (deal: Row) => ReactNode }
 export function DealTable<Row extends Deal>({ label, columns, rows, minWidth }: { label: string; columns: Column<Row>[]; rows: Row[]; minWidth: number }) {
   return <div className="table-scroll" role="region" aria-label={label} tabIndex={0}>
     <table aria-label={label} style={{ minWidth }}>
       <colgroup>{columns.map(({ width }, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
       <thead><tr>{columns.map(({ label, accessibleLabel }, index) => <th key={index} scope="col" aria-label={accessibleLabel}>{label}</th>)}</tr></thead>
       <tbody>{rows.length ? rows.map(deal => <tr key={deal.id}>
-        {columns.map(({ cell }, columnIndex) => {
+        {columns.map(({ cell, wrap }, columnIndex) => {
           const value = cell(deal)
-          return <td key={columnIndex}><span className="cell-content" title={typeof value === 'string' ? value : undefined}>{value}</span></td>
+          return <td key={columnIndex}><span className="cell-content" data-wrap={wrap || undefined} title={typeof value === 'string' ? value : undefined}>{value}</span></td>
         })}
       </tr>) : <tr><td colSpan={columns.length}>No matching opportunities.</td></tr>}</tbody>
     </table>

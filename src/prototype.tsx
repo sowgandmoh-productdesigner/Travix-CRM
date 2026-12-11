@@ -166,10 +166,18 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
   </>
 }
 
+const activityTime = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+})
+
 function DrawerActivityItem({ title, detail, current = false }: DealActivity & { current?: boolean }) {
+  const timestamp = detail && /^\d{4}-\d{2}-\d{2}T/.test(detail) ? Date.parse(detail) : NaN
+  const description = detail && /^(?:Just now|\d+ (?:minute|hour|day|week|month|year)s? ago)$/i.test(detail) ? 'Time unavailable' : detail
   return <li className="drawer-activity-item flex items-start" aria-current={current ? 'step' : undefined}>
     <img src={current ? '/figma/deal-activity-current.svg' : '/figma/deal-activity-history.svg'} width={16} height={20} alt="" className="shrink-0" />
-    <div><strong>{title}</strong>{detail && <p className="text-muted">{detail}</p>}</div>
+    <div><strong>{title}</strong>{description && <p className="text-muted">
+      {Number.isFinite(timestamp) ? <time dateTime={detail}>{activityTime.format(timestamp)}</time> : description}
+    </p>}</div>
   </li>
 }
 
@@ -225,7 +233,7 @@ export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails, 
   }}>
     <header className="drawer-header">
       <div className="drawer-header-controls">
-        <span className="badge drawer-stage" data-tone="info" aria-live="polite">{deal?.stage}</span>
+        <span className="badge drawer-stage" data-tone={deal?.stage === 'Won' ? 'success' : deal?.stage === 'Lost' ? 'danger' : 'info'} aria-live="polite">{deal?.stage}</span>
         <form method="dialog"><button type="submit" aria-label="Close deal details" className="drawer-close grid place-items-center" autoFocus><Icon name="deal-panel-close" size={20} /></button></form>
       </div>
       <h2 id="details-title">{deal?.company}</h2>

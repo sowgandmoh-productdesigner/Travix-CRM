@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Badge, CrmFeedback, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
 import { deals, metrics, type DashboardDeal, type Deal } from './data'
 import { DealPanel, matchesPipelineScope, matchesPipelineTravelType, SalesPipeline, type PipelinePreferences } from './prototype'
-import { boardDeals, demoAwaitingResponse, northstarDemo, priorDemoDeals, stageNextSteps, type PipelineStage } from './prototype-data'
+import { boardDeals, demoAwaitingResponse, formatCrmDate, northstarDemo, priorDemoDeals, stageNextSteps, type PipelineStage } from './prototype-data'
 import { DealDetailsOverview } from './DealDetailsOverview'
 import { CreateProposal, defaultDraft } from './CreateProposal'
 import { NewOpportunityDrawer } from './NewOpportunityDrawer'
-import { emptyRecords, proposalTotal, readRecords, recordSend, saveRecords, type CrmRecords, type ProposalDraft } from './crm-prototype-store'
+import { calendarDate, emptyRecords, proposalTotal, readRecords, recordSend, saveRecords, type CrmRecords, type ProposalDraft } from './crm-prototype-store'
 
 export function Dashboard() {
   const [pipelineSidebarOverride, setPipelineSidebarOverride] = useState<boolean>()
@@ -21,7 +21,7 @@ export function Dashboard() {
   const [records, setRecords] = useState(initial.records)
   const currentRecords = useRef(initial.records)
   const [storageError, setStorageError] = useState(initial.error)
-  const [feedback, setFeedback] = useState('')
+  const [feedback, setFeedback] = useState<{ route: string; title: string }>()
   const [createdDealId, setCreatedDealId] = useState<string>()
   const [pipelineUnavailable, setPipelineUnavailable] = useState(() =>
     import.meta.env.MODE === 'test' && sessionStorage.getItem('travix-test-pipeline-fail') === '1')
@@ -78,11 +78,19 @@ export function Dashboard() {
 
   useEffect(() => {
     function syncLocation() {
-      setDestination(window.location.hash.slice(1) || 'dashboard')
+      const route = window.location.hash.slice(1) || 'dashboard'
+      setDestination(route)
+      setFeedback(current => current?.route === route ? current : undefined)
     }
     window.addEventListener('hashchange', syncLocation)
     return () => window.removeEventListener('hashchange', syncLocation)
   }, [])
+
+  useEffect(() => {
+    if (!feedback || feedback.route !== destination) return
+    const timeout = window.setTimeout(() => setFeedback(undefined), 8000)
+    return () => window.clearTimeout(timeout)
+  }, [destination, feedback])
 
   useEffect(() => {
     const fromDetails = /^(deal-details|create-proposal)\//.test(previousDestination.current)
@@ -139,7 +147,6 @@ export function Dashboard() {
   const matches = (deal: Deal) => [deal.company, deal.opportunity].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))
   const useNorthstarDemo = !progressByDeal[northstarDemo.id] && !proposalDrafts[northstarDemo.id] && !records.sent[northstarDemo.id]
   const rows = [...deals, ...added].map(withProgress).filter(matches)
-  const taskRows = deals.filter(matches)
   const company = (deal: Deal) => deal.company
   const date = (deal: Deal) => deal.date ?? 'Unavailable'
   function withProgress(deal: Deal): Deal {
@@ -148,6 +155,16 @@ export function Dashboard() {
     return { ...base, ...progressByDeal[deal.id] }
   }
   const allDeals = [...boardDeals, ...added].map(withProgress)
+  const dashboardExamples = new Set(deals.map(deal => deal.id))
+  const liveTaskIds = new Set([...added.map(deal => deal.id), ...Object.keys(records.edited ?? {}), ...Object.keys(progressByDeal)])
+  const today = calendarDate()
+  const dealsById = new Map(allDeals.map(deal => [deal.id, deal]))
+  const taskRecords = [...deals.map(deal => dealsById.get(deal.id) ?? deal),
+    ...allDeals.filter(deal => !dashboardExamples.has(deal.id) && liveTaskIds.has(deal.id))]
+  const taskRows: DashboardDeal[] = taskRecords.filter(deal => !!deal.task && deal.stage !== 'Lost' && matches(deal))
+  const followUpRows = taskRows.filter(deal => deal.nextStepDue
+    ? deal.nextStepDue >= today
+    : dashboardExamples.has(deal.id) && !progressByDeal[deal.id])
   const travelTypes = [...new Set(boardDeals.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()
 
   function saveDeal(deal: Deal, changes: Partial<Deal>) {
@@ -191,6 +208,7 @@ export function Dashboard() {
   }
 
   function openFullDetails(deal: Deal) {
+    setFeedback(undefined)
     detailOrigin.current = { destination, top: window.scrollY }
     if (isPipeline) pipelinePagePosition.current = window.scrollY
     detailTrigger.current = null
@@ -231,13 +249,13 @@ export function Dashboard() {
           task: stageNextSteps[stage],
           timing: undefined,
           nextStepDue: null,
-          activity: [{ title: `Moved to ${stage}`, detail: 'Just now' }, ...(current?.activity ?? deal.activity ?? [])],
+          activity: [{ title: `Moved to ${stage}`, detail: new Date().toISOString() }, ...(current?.activity ?? deal.activity ?? [])],
         } },
       }
     })
     if (updated && stage === 'Qualified') {
       details.current?.close()
-      setFeedback('Opportunity qualified successfully')
+      setFeedback({ route: 'sales-pipeline', title: 'Opportunity qualified successfully' })
     }
   }
 
@@ -255,30 +273,31 @@ export function Dashboard() {
     { label: 'Company', width: 19.8, cell: company },
     { label: 'Request/ Proposal Name', width: 19.8, cell: deal => deal.opportunity },
     { label: 'Priority', accessibleLabel: 'Request type', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).requestType} /> },
-    { label: 'Submitted date', width: 19.8, cell: date },
+    { label: 'Submitted date', width: 19.8, wrap: true, cell: date },
     { label: 'Priority', accessibleLabel: 'Status', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).reviewStatus} /> },
     { label: 'Action', width: 11.8, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
     { label: 'Company', width: 23.3, cell: company },
     { label: 'Destination', width: 20.9, cell: deal => deal.destination },
-    { label: 'Travel dates', width: 27.9, cell: deal => deal.travel },
-    { label: 'Status', width: 27.9, cell: deal => <Badge label={deal.followUpStatus} /> },
+    { label: 'Travel dates', width: 27.9, wrap: true, cell: deal => deal.travel },
+    { label: 'Status', width: 27.9, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.followUpStatus} /> },
   ]
   const taskOverview: Column<DashboardDeal>[] = [
     { label: 'Task Name', width: 25, cell: deal => deal.task },
     { label: 'Company', width: 24.7, cell: company },
-    { label: 'Due date', width: 20, cell: date },
-    { label: 'Priority', width: 12.8, cell: deal => <Badge label={deal.taskPriority} /> },
-    { label: 'Priority', accessibleLabel: 'Status', width: 17.5, cell: deal => <Badge label={deal.reviewStatus} /> },
+    { label: 'Due date', width: 20, wrap: true, cell: deal => deal.nextStepDue ? formatCrmDate(deal.nextStepDue) : dashboardExamples.has(deal.id) && !progressByDeal[deal.id] ? date(deal) : '—' },
+    { label: 'Priority', width: 12.8, cell: deal => <Badge label={liveTaskIds.has(deal.id) ? deal.priority : deal.taskPriority} /> },
+    { label: 'Priority', accessibleLabel: 'Status', width: 17.5, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.reviewStatus} /> },
   ]
   const dealOverview: Column<Deal>[] = [
     { label: 'Company', width: 19.1, cell: company },
     { label: 'Opportunity', width: 19.1, cell: deal => deal.opportunity },
-    { label: 'Deal value', width: 10.2, cell: deal => deal.value },
+    { label: 'Deal value', width: 10.2, wrap: true, cell: deal => deal.value },
     { label: 'Travellers', width: 11.5, cell: deal => deal.travellers },
     { label: 'Priority', width: 10.2, cell: deal => <Badge label={deal.priority} /> },
-    { label: 'Due date', width: 14.7, cell: date },
+    { label: 'Due date', width: 14.7, wrap: true, cell: deal => deal.expectedCloseDate
+      ? formatCrmDate(deal.expectedCloseDate) : dashboardExamples.has(deal.id) ? date(deal) : '—' },
     { label: 'Action', width: 15.2, cell: deal => action(deal, 'View deal') },
   ]
 
@@ -291,7 +310,7 @@ export function Dashboard() {
       travelType: matchesPipelineTravelType(deal, previous.travelType) ? previous.travelType : 'All',
     }))
     setCreatedDealId(deal.id)
-    setFeedback('Opportunity created successfully')
+    setFeedback({ route: 'sales-pipeline', title: 'Opportunity created successfully' })
     window.location.hash = 'sales-pipeline'
     return true
   }
@@ -309,7 +328,11 @@ export function Dashboard() {
 
   function sendProposal(deal: Deal, draft: ProposalDraft) {
     const updated = commit(previous => recordSend(previous, deal, draft, new Date()))
-    if (updated) window.location.hash = `deal-details/${encodeURIComponent(deal.id)}`
+    if (updated) {
+      const route = `deal-details/${encodeURIComponent(deal.id)}`
+      setFeedback({ route, title: 'Proposal sent successfully' })
+      window.location.hash = route
+    }
     return updated
   }
 
@@ -326,9 +349,10 @@ export function Dashboard() {
         }))
       }}
       query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline} sent={!!savedProposal}
-      query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
+      query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal}
+      onDismissSend={feedback?.route === destination ? () => setFeedback(undefined) : undefined} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} unavailable={isPipeline && pipelineUnavailable} />
-      {isPipeline && feedback && <CrmFeedback overlay tone="success" title={feedback} onDismiss={() => setFeedback('')} />}
+      {isPipeline && feedback?.route === destination && <CrmFeedback overlay tone="success" title={feedback.title} onDismiss={() => setFeedback(undefined)} />}
       {isPipeline ? <SalesPipeline allDeals={allDeals} createdDeals={added.map(withProgress)}
         networkError={pipelineUnavailable} onRetry={() => {
           sessionStorage.removeItem('travix-test-pipeline-fail')
@@ -343,7 +367,7 @@ export function Dashboard() {
         </Panel>
         <div className="middle-row grid">
           <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-frame-warning">
-            <DealTable label="Upcoming follow-ups" columns={followUps} rows={taskRows} minWidth={428} />
+            <DealTable label="Upcoming follow-ups" columns={followUps} rows={followUpRows} minWidth={428} />
           </Panel>
           <Panel id="task-overview" title="Opportunities Requesting attention" icon="dashboard-frame-calendar">
             <DealTable label="Tasks by deal" columns={taskOverview} rows={taskRows} minWidth={560} />

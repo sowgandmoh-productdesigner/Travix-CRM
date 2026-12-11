@@ -21,7 +21,7 @@ export const stageNextSteps: Record<PipelineStage, string> = {
 }
 
 export function getDealDueDate(deal?: Deal) {
-  return deal?.nextStepDue === null ? undefined : deal?.nextStepDue ?? deal?.timing?.split(' · ')[0] ?? deal?.date
+  return deal?.nextStepDue === null ? undefined : deal?.nextStepDue ?? deal?.timing?.split(' · ')[0]
 }
 
 const crmDateFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'medium' })

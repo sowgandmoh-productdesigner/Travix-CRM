@@ -155,7 +155,7 @@ export function followUpDate(sent: Date) {
 
 export function recordSend(records: CrmRecords, deal: Deal, draft: ProposalDraft, now: Date): CrmRecords {
   const totalMinor = proposalTotal(draft)
-  if (records.sent[deal.id] || deal.stage === 'New Inquiry' || deal.stage === 'Lost' || totalMinor === undefined ||
+  if (records.sent[deal.id] || ['New Inquiry', 'Won', 'Lost'].includes(deal.stage) || totalMinor === undefined ||
     !draft.name.trim() || draft.proposalType !== 'Corporate Travel' || !draft.paymentTerms.trim() ||
     !isCalendarDate(draft.validUntil) || draft.validUntil < calendarDate(now)) return records
   const snapshot = { id: `proposal-${deal.id}`, deal: structuredClone(deal), draft: structuredClone(draft), totalMinor, sentAt: now.toISOString() }
