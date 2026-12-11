@@ -166,10 +166,13 @@ summary::-webkit-details-marker { display: none; }
 #dashboard .panel h2 { line-height: 24px; }
 #dashboard .table-scroll :is(th, td) { padding-block: 0; }
 #dashboard .details-link { font-size: 16px; font-weight: 500; }
-#dashboard .pipeline-chart { gap: 16px; }
+#dashboard .bottom-row #pipeline { align-self: start; padding-bottom: 16px; }
+#dashboard #pipeline header { margin-bottom: 20px; }
+#dashboard .pipeline-chart { gap: 20px; }
 #dashboard .donut { width: min(131px, 100%); }
 #dashboard .donut-label { gap: 4px; }
-#dashboard .legend { font-size: 10px; line-height: 12px; }
+#dashboard .legend { width: min(230px, 100%); gap: 4px 0; font-size: 10px; line-height: 12px; }
+#dashboard .legend li { min-height: 24px; padding-inline: 4px; }
 
 .shell[data-linked-sidebar] .sidebar-toggle { width: 24px; height: 24px; border-radius: 2px; }
 .shell[data-linked-sidebar] .sidebar[data-collapsed=true] .sidebar-toggle img { transform: none; }
