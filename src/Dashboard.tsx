@@ -1,12 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { Badge, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
-import { deals, type DashboardDeal, type Deal } from './data'
-import { DealPanel, SalesPipeline, type PipelinePreferences } from './prototype'
-import { boardDeals, stageNextSteps, type PipelineStage } from './prototype-data'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Badge, CrmFeedback, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
+import { deals, metrics, type DashboardDeal, type Deal } from './data'
+import { DealPanel, matchesPipelineScope, matchesPipelineTravelType, SalesPipeline, type PipelinePreferences } from './prototype'
+import { boardDeals, demoAwaitingResponse, northstarDemo, priorDemoDeals, stageNextSteps, type PipelineStage } from './prototype-data'
 import { DealDetailsOverview } from './DealDetailsOverview'
-import { CreateProposal, type ProposalDraft } from './CreateProposal'
-
-type DealProgress = Pick<Deal, 'stage' | 'stageTrail' | 'activity' | 'task' | 'timing' | 'nextStepDue'>
+import { CreateProposal, defaultDraft } from './CreateProposal'
+import { NewOpportunityDrawer } from './NewOpportunityDrawer'
+import { emptyRecords, proposalTotal, readRecords, recordSend, saveRecords, type CrmRecords, type ProposalDraft } from './crm-prototype-store'
 
 export function Dashboard() {
   const [pipelineSidebarOverride, setPipelineSidebarOverride] = useState<boolean>()
@@ -14,14 +14,21 @@ export function Dashboard() {
   const [dashboardSidebarOverride, setDashboardSidebarOverride] = useState<boolean>()
   const [compactDashboard, setCompactDashboard] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
   const [query, setQuery] = useState('')
-  const [added, setAdded] = useState<DashboardDeal[]>([])
-  const [proposalDrafts, setProposalDrafts] = useState<Record<string, Partial<ProposalDraft>>>({})
+  const [initial] = useState(() => {
+    try { return { records: readRecords(localStorage), error: '' } }
+    catch { return { records: emptyRecords, error: 'Saved CRM data is unavailable. Existing data has been kept.' } }
+  })
+  const [records, setRecords] = useState(initial.records)
+  const currentRecords = useRef(initial.records)
+  const [storageError, setStorageError] = useState(initial.error)
+  const [feedback, setFeedback] = useState('')
+  const [createdDealId, setCreatedDealId] = useState<string>()
+  const [pipelineUnavailable, setPipelineUnavailable] = useState(() =>
+    import.meta.env.MODE === 'test' && sessionStorage.getItem('travix-test-pipeline-fail') === '1')
+  const { added, drafts: proposalDrafts, progress: progressByDeal } = records
   const [selectedDeal, setSelectedDeal] = useState<Deal>()
-  const [progressByDeal, setProgressByDeal] = useState<Record<string, DealProgress>>({})
   const [destination, setDestination] = useState(() => window.location.hash.slice(1) || 'dashboard')
   const [unavailable, setUnavailable] = useState('')
-  const [createStage, setCreateStage] = useState('New Inquiry')
-  const [formError, setFormError] = useState('')
   const details = useRef<HTMLDialogElement>(null)
   const boardMove = useRef<{ selector: string; before: DOMRect } | null>(null)
   const detailTrigger = useRef<HTMLElement>(null)
@@ -36,6 +43,22 @@ export function Dashboard() {
   const isCreateProposal = destination.startsWith('create-proposal/')
   const usesPipelineSidebar = isPipeline || isDealDetails || isCreateProposal
   const sidebarCollapsed = (usesPipelineSidebar ? pipelineSidebarOverride : dashboardSidebarOverride) ?? compactDashboard
+
+  function commit(change: (previous: CrmRecords) => CrmRecords) {
+    try {
+      const previous = currentRecords.current
+      const next = change(previous)
+      if (next === previous) return false
+      const updated = saveRecords(localStorage, previous, next)
+      currentRecords.current = updated
+      setRecords(updated)
+      setStorageError('')
+      return true
+    } catch (error) {
+      setStorageError(error instanceof Error ? error.message : 'Changes could not be saved.')
+      return false
+    }
+  }
 
   useEffect(() => {
     const viewport = window.matchMedia('(max-width: 1100px)')
@@ -79,6 +102,13 @@ export function Dashboard() {
   }, [destination, isDealDetails, isCreateProposal, isPipeline])
 
   useEffect(() => {
+    if (!isPipeline || !createdDealId) return
+    const action = document.querySelector<HTMLElement>(`#sales-pipeline [data-deal-id="${CSS.escape(createdDealId)}"]`)
+    action?.scrollIntoView({ block: 'nearest' })
+    setCreatedDealId(undefined)
+  }, [createdDealId, isPipeline])
+
+  useEffect(() => {
     if (!isPipeline) return
     const rememberPosition = () => { pipelinePagePosition.current = window.scrollY }
     window.addEventListener('scroll', rememberPosition, { passive: true })
@@ -107,13 +137,52 @@ export function Dashboard() {
   }, [progressByDeal])
 
   const matches = (deal: Deal) => [deal.company, deal.opportunity].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))
-  const rows = [...deals, ...added].filter(matches)
+  const useNorthstarDemo = !progressByDeal[northstarDemo.id] && !proposalDrafts[northstarDemo.id] && !records.sent[northstarDemo.id]
+  const rows = [...deals, ...added].map(withProgress).filter(matches)
   const taskRows = deals.filter(matches)
   const company = (deal: Deal) => deal.company
   const date = (deal: Deal) => deal.date ?? 'Unavailable'
   function withProgress(deal: Deal): Deal {
-    return { ...deal, ...progressByDeal[deal.id] }
+    const base = records.edited?.[deal.id] ?? deal
+    if (deal.id === northstarDemo.id && useNorthstarDemo && !records.edited?.[deal.id]) return northstarDemo
+    return { ...base, ...progressByDeal[deal.id] }
   }
+  const allDeals = [...boardDeals, ...added].map(withProgress)
+  const travelTypes = [...new Set(boardDeals.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()
+
+  function saveDeal(deal: Deal, changes: Partial<Deal>) {
+    const updated = { ...deal, ...changes }
+    return commit(previous => {
+      const draft = previous.drafts[deal.id]
+      const oldName = defaultDraft(deal).name
+      const newName = defaultDraft(updated).name
+      const drafts = draft && draft.name === oldName && oldName !== newName
+        ? { ...previous.drafts, [deal.id]: { ...draft, name: newName } } : previous.drafts
+      return previous.added.some(item => item.id === deal.id)
+        ? { ...previous, drafts, added: previous.added.map(item => item.id === deal.id ? updated : item) }
+        : { ...previous, drafts, edited: { ...previous.edited, [deal.id]: updated } }
+    })
+  }
+  const countOpen = (deals: Deal[]) => deals.filter(deal => deal.stage !== 'Won' && deal.stage !== 'Lost').length
+  const countWon = (deals: Deal[]) => deals.filter(deal => deal.stage === 'Won').length
+  const sumValue = (deals: Deal[]) => deals.reduce((sum, deal) => sum + (Number(deal.value?.replace(/[^\d.]/g, '')) || 0), 0)
+  const won = countWon(allDeals)
+  const open = countOpen(allDeals)
+  const pipelineValue = sumValue(allDeals)
+  const priorValue = sumValue(priorDemoDeals)
+  const monthly = (difference: number) => `${difference >= 0 ? '+' : ''}${difference} this month`
+  const growth = Math.round((pipelineValue - priorValue) / priorValue * 100)
+  const dashboardNotes = [monthly(open - countOpen(priorDemoDeals)), metrics[1].note,
+    `${growth >= 0 ? '+' : ''}${growth}% vs last month`, monthly(won - countWon(priorDemoDeals))]
+  const dashboardValues = [
+    open,
+    allDeals.filter(deal => (deal.stage === 'Proposal' || deal.stage === 'Negotiation') &&
+      (records.sent[deal.id] || demoAwaitingResponse.has(deal.id) || (useNorthstarDemo && deal.id === northstarDemo.id))).length,
+    new Intl.NumberFormat('en-CA', {
+      style: 'currency', currency: 'CAD', minimumFractionDigits: Number.isInteger(pipelineValue) ? 0 : 2,
+    }).format(pipelineValue),
+    won,
+  ]
 
   function openDetails(deal: Deal) {
     detailTrigger.current = isPipeline && document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -151,27 +220,28 @@ export function Dashboard() {
       const card = document.querySelector(selector)
       if (card) boardMove.current = { selector, before: card.getBoundingClientRect() }
     }
-    setProgressByDeal(previous => {
-      const current = previous[deal.id]
+    const updated = commit(previous => {
+      const current = previous.progress[deal.id]
       if ((current?.stage ?? deal.stage) !== deal.stage) return previous
       return {
         ...previous,
-        [deal.id]: {
+        progress: { ...previous.progress, [deal.id]: {
           stage,
           stageTrail: [...(current?.stageTrail ?? deal.stageTrail ?? []), deal.stage],
           task: stageNextSteps[stage],
           timing: undefined,
           nextStepDue: null,
           activity: [{ title: `Moved to ${stage}`, detail: 'Just now' }, ...(current?.activity ?? deal.activity ?? [])],
-        },
+        } },
       }
     })
+    if (updated && stage === 'Qualified') {
+      details.current?.close()
+      setFeedback('Opportunity qualified successfully')
+    }
   }
 
-  function openCreate(stage = 'New Inquiry') {
-    setCreateStage(stage)
-    setFormError('')
-    create.current?.querySelector('form')?.reset()
+  function openCreate() {
     create.current?.showModal()
   }
 
@@ -181,104 +251,119 @@ export function Dashboard() {
   }
 
   const action = (deal: Deal, label: string) => <button className="details-link" onClick={() => openDetails(boardDeals.find(item => item.id === deal.id) ?? deal)}>{label}</button>
-  const attention: Column<DashboardDeal>[] = [
-    { label: 'Company', width: 23, cell: company },
-    { label: 'Request/ Proposal Name', width: 22.3, cell: deal => deal.opportunity },
-    { label: 'Type', width: 15.4, cell: deal => <Badge label={deal.requestType} /> },
-    { label: 'Submitted date', width: 15, cell: date },
-    { label: 'Status', width: 12.3, cell: deal => <Badge label={deal.reviewStatus} /> },
-    { label: 'Action', width: 12, cell: deal => action(deal, 'Review') },
+  const attention: Column<Deal>[] = [
+    { label: 'Company', width: 19.8, cell: company },
+    { label: 'Request/ Proposal Name', width: 19.8, cell: deal => deal.opportunity },
+    { label: 'Priority', accessibleLabel: 'Request type', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).requestType} /> },
+    { label: 'Submitted date', width: 19.8, cell: date },
+    { label: 'Priority', accessibleLabel: 'Status', width: 14.4, cell: deal => <Badge label={(deal as DashboardDeal).reviewStatus} /> },
+    { label: 'Action', width: 11.8, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
-    { label: 'Company', width: 27, cell: company },
-    { label: 'Destination', width: 22, cell: deal => deal.destination },
-    { label: 'Travel dates', width: 29, cell: deal => deal.travel },
-    { label: 'Status', width: 22, cell: deal => <Badge label={deal.followUpStatus} /> },
+    { label: 'Company', width: 23.3, cell: company },
+    { label: 'Destination', width: 20.9, cell: deal => deal.destination },
+    { label: 'Travel dates', width: 27.9, cell: deal => deal.travel },
+    { label: 'Status', width: 27.9, cell: deal => <Badge label={deal.followUpStatus} /> },
   ]
   const taskOverview: Column<DashboardDeal>[] = [
     { label: 'Task Name', width: 25, cell: deal => deal.task },
-    { label: 'Company', width: 23, cell: company },
+    { label: 'Company', width: 24.7, cell: company },
     { label: 'Due date', width: 20, cell: date },
-    { label: 'Priority', width: 14, cell: deal => <Badge label={deal.taskPriority} /> },
-    { label: 'Status', width: 18, cell: deal => <Badge label={deal.reviewStatus} /> },
+    { label: 'Priority', width: 12.8, cell: deal => <Badge label={deal.taskPriority} /> },
+    { label: 'Priority', accessibleLabel: 'Status', width: 17.5, cell: deal => <Badge label={deal.reviewStatus} /> },
   ]
-  const dealOverview: Column<DashboardDeal>[] = [
-    { label: 'Company', width: 21, cell: company },
-    { label: 'Opportunity', width: 20.4, cell: deal => deal.opportunity },
-    { label: 'Deal value', width: 9.9, cell: deal => deal.value },
-    { label: 'Travellers', width: 10.1, cell: deal => deal.travellers },
-    { label: 'Priority', width: 10.6, cell: deal => <Badge label={deal.priority} /> },
-    { label: 'Due date', width: 14, cell: date },
-    { label: 'Action', width: 14, cell: deal => action(deal, 'View deal') },
+  const dealOverview: Column<Deal>[] = [
+    { label: 'Company', width: 19.1, cell: company },
+    { label: 'Opportunity', width: 19.1, cell: deal => deal.opportunity },
+    { label: 'Deal value', width: 10.2, cell: deal => deal.value },
+    { label: 'Travellers', width: 11.5, cell: deal => deal.travellers },
+    { label: 'Priority', width: 10.2, cell: deal => <Badge label={deal.priority} /> },
+    { label: 'Due date', width: 14.7, cell: date },
+    { label: 'Action', width: 15.2, cell: deal => action(deal, 'View deal') },
   ]
 
-  function addOpportunity(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const fields = new FormData(form)
-    const company = String(fields.get('company') ?? '').trim()
-    const opportunity = String(fields.get('opportunity') ?? '').trim()
-    if (!company || !opportunity) {
-      setFormError('Enter both a company and an opportunity name.')
-      form.querySelector<HTMLInputElement>(!company ? '[name="company"]' : '[name="opportunity"]')?.focus()
-      return
-    }
-    setAdded(previous => [...previous, { id: `demo-${previous.length + 1}`, stage: createStage, company, opportunity, date: new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(new Date()) }])
-    setQuery('')
-    form.reset()
-    create.current?.close()
+  function addOpportunity(deal: Deal) {
+    if (!commit(previous => ({ ...previous, added: [...previous.added, deal] }))) return false
+    if (!matches(deal)) setQuery('')
+    setPipelinePreferences(previous => ({
+      ...previous,
+      scope: matchesPipelineScope(deal, previous.scope) ? previous.scope : 'All deals',
+      travelType: matchesPipelineTravelType(deal, previous.travelType) ? previous.travelType : 'All',
+    }))
+    setCreatedDealId(deal.id)
+    setFeedback('Opportunity created successfully')
+    window.location.hash = 'sales-pipeline'
+    return true
   }
 
-  const detailId = isDealDetails || isCreateProposal ? destination.slice(destination.indexOf('/') + 1) : undefined
-  const detailDeal = detailId && [...boardDeals, ...added, ...deals].find(deal => encodeURIComponent(deal.id) === detailId)
+  const [routePath, routeQuery] = destination.split('?')
+  const detailId = isDealDetails || isCreateProposal ? routePath.slice(routePath.indexOf('/') + 1) : undefined
+  const detailDeal = detailId ? [...boardDeals, ...added, ...deals].find(deal => encodeURIComponent(deal.id) === detailId) : undefined
+  const demoDraft = detailDeal && detailDeal.id === northstarDemo.id && useNorthstarDemo
+    ? { ...defaultDraft(northstarDemo), validUntil: '2026-12-20' } : undefined
+  const demoTotal = demoDraft && proposalTotal(demoDraft)
+  const savedProposal = detailDeal ? (records.sent[detailDeal.id] ?? (demoDraft && demoTotal !== undefined ? {
+    id: 'proposal-northstar-retreat', deal: northstarDemo, draft: demoDraft,
+    totalMinor: demoTotal, sentAt: '2026-12-07T12:00:00Z',
+  } : undefined)) : undefined
 
-  return <div className="shell" data-collapsed={sidebarCollapsed} data-view={usesPipelineSidebar ? 'pipeline' : 'dashboard'}>
-    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={isDealDetails || isCreateProposal ? 'sales-pipeline' : destination} onUnavailable={openUnavailable} isPipeline={usesPipelineSidebar} />
+  function sendProposal(deal: Deal, draft: ProposalDraft) {
+    const updated = commit(previous => recordSend(previous, deal, draft, new Date()))
+    if (updated) window.location.hash = `deal-details/${encodeURIComponent(deal.id)}`
+    return updated
+  }
+
+  return <div className="shell" data-collapsed={sidebarCollapsed} data-view={usesPipelineSidebar ? 'pipeline' : 'dashboard'} data-linked-sidebar={!usesPipelineSidebar || isDealDetails || undefined}>
+    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={isDealDetails || isCreateProposal ? 'sales-pipeline' : destination} onUnavailable={openUnavailable} isPipeline={usesPipelineSidebar} linkedFrame={!usesPipelineSidebar || isDealDetails} />
+    {storageError && <p className="proposal-notice" role="alert">{storageError}</p>}
     {isCreateProposal ? <CreateProposal key={detailId} deal={detailDeal ? withProgress(detailDeal) : undefined}
-      draft={detailId ? proposalDrafts[detailId] : undefined}
+      draft={detailDeal ? proposalDrafts[detailDeal.id] : undefined}
+      sent={savedProposal} route={new URLSearchParams(routeQuery)} onSend={sendProposal}
       onDraftChange={changes => {
-        if (detailId) setProposalDrafts(previous => ({ ...previous, [detailId]: { ...previous[detailId], ...changes } }))
+        if (detailDeal) commit(previous => ({
+          ...previous,
+          drafts: { ...previous.drafts, [detailDeal.id]: { ...(previous.drafts[detailDeal.id] ?? defaultDraft(detailDeal)), ...changes } },
+        }))
       }}
-      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline}
-      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
-      <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} />
-      {isPipeline ? <SalesPipeline allDeals={[...boardDeals, ...added].map(withProgress)} matches={matches} onDetails={openDetails} onCreate={openCreate}
+      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline} sent={!!savedProposal}
+      query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
+      <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} unavailable={isPipeline && pipelineUnavailable} />
+      {isPipeline && feedback && <CrmFeedback overlay tone="success" title={feedback} onDismiss={() => setFeedback('')} />}
+      {isPipeline ? <SalesPipeline allDeals={allDeals} createdDeals={added.map(withProgress)}
+        networkError={pipelineUnavailable} onRetry={() => {
+          sessionStorage.removeItem('travix-test-pipeline-fail')
+          setPipelineUnavailable(false)
+        }}
+        matches={matches} query={query} clearSearch={() => setQuery('')} onDetails={openDetails} onCreate={openCreate}
         preferences={pipelinePreferences} onPreferencesChange={setPipelinePreferences} boardPosition={pipelineBoardPosition} /> : <>
-        <MetricCards created={added.length} />
-        <Panel id="attention" title="Opportunities Requiring Attention" icon="dashboard-attention">
-          <DealTable label="Opportunities requiring attention" columns={attention} rows={rows} minWidth={825} />
+        <MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index], note: dashboardNotes[index] }))} />
+        <Panel id="attention" title="Deal Overview" icon="dashboard-frame-warning"
+          destination={`#deal-details/${northstarDemo.id}`} actionLabel="Open Northstar Consulting deal details">
+          <DealTable label="Deals requiring review" columns={attention} rows={rows} minWidth={825} />
         </Panel>
         <div className="middle-row grid">
-          <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-tasks">
-            <DealTable label="Upcoming follow-ups" columns={followUps} rows={taskRows} minWidth={416} />
+          <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-frame-warning">
+            <DealTable label="Upcoming follow-ups" columns={followUps} rows={taskRows} minWidth={428} />
           </Panel>
-          <Panel id="task-overview" title="Deal Overview" icon="dashboard-calendar">
+          <Panel id="task-overview" title="Opportunities Requesting attention" icon="dashboard-frame-calendar">
             <DealTable label="Tasks by deal" columns={taskOverview} rows={taskRows} minWidth={560} />
           </Panel>
         </div>
         <div className="bottom-row grid">
-          <Panel id="deals" title="Deal Overview" icon="dashboard-attention" destination="#sales-pipeline">
-            <DealTable label="Deal overview" columns={dealOverview} rows={rows} minWidth={790} />
+          <Panel id="deals" title="Deal Overview" icon="dashboard-frame-warning" destination="#sales-pipeline">
+            <DealTable label="Deal overview" columns={dealOverview} rows={rows} minWidth={782} />
           </Panel>
-          <Panel id="pipeline" title="Travel pipeline" icon="59324" destination="#sales-pipeline"><PipelineChart /></Panel>
+          <Panel id="pipeline" title="Travel Pipeline" icon="dashboard-frame-chart" destination="#sales-pipeline"><PipelineChart deals={allDeals} /></Panel>
         </div>
       </>}
     </main>}
-    <DealPanel dialog={details} deal={selectedDeal && withProgress(selectedDeal)} onMove={moveDeal} onDismiss={restoreDetailFocus} onOpenFullDetails={openFullDetails} />
+    <DealPanel dialog={details} deal={selectedDeal && (allDeals.find(deal => deal.id === selectedDeal.id) ?? withProgress(selectedDeal))} onMove={moveDeal} onDismiss={restoreDetailFocus} onOpenFullDetails={openFullDetails}
+      onCreateProposal={deal => { details.current?.close(); window.location.hash = `create-proposal/${encodeURIComponent(deal.id)}` }} />
     <dialog ref={placeholder} className="surface modal" aria-labelledby="unavailable-title">
       <h2 id="unavailable-title">{unavailable}</h2>
       <p className="mb-4">This screen isn’t part of this prototype.</p>
       <form method="dialog"><PrimaryButton type="submit">Back</PrimaryButton></form>
     </dialog>
-    <dialog ref={create} className="surface modal" aria-labelledby="create-title" aria-describedby="create-description">
-      <h2 id="create-title">New Opportunity</h2>
-      <p id="create-description" className="mb-4 text-muted">Demo only. New opportunities reset when you reload.</p>
-      <form className="grid gap-4" onSubmit={addOpportunity}>
-        <label>Company<input name="company" required /></label>
-        <label>Opportunity<input name="opportunity" required /></label>
-        {formError && <p role="alert">{formError}</p>}
-        <div className="flex justify-end gap-3"><button type="button" onClick={() => create.current?.close()}>Cancel</button><PrimaryButton type="submit">Add Opportunity</PrimaryButton></div>
-      </form>
-    </dialog>
+    <NewOpportunityDrawer dialog={create} onCreate={addOpportunity} travelTypes={travelTypes} />
   </div>
 }

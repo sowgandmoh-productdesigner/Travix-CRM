@@ -1,9 +1,13 @@
 /* Figma Semantic Spacing uses pixel values. The CRM root font size scales rem units. */
 .date-picker { --date-picker-space-xs: 4px; --date-picker-space-md: 12px; position: relative; display: grid; gap: 4px; min-width: 0; }
-.date-picker-label { color: var(--color-muted); }
-.date-picker-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; width: 100%; height: var(--date-picker-field-height, 40px); padding-inline: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); color: var(--color-muted); font-size: 16px; line-height: 24px; text-align: start; }
-.date-picker-field:is([aria-expanded=true], :focus-visible) { border-color: var(--color-brand); outline: none; }
-.date-picker-panel { position: absolute; z-index: 5; inset-block-start: calc(100% + var(--date-picker-space-xs)); inset-inline-end: 0; display: grid; gap: var(--date-picker-space-md); width: 304px; max-width: calc(100vw - 32px); padding: var(--date-picker-space-md); border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
+.date-picker-label { color: var(--color-muted); font-weight: 500; }
+.date-picker-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; width: 100%; height: var(--date-picker-field-height, 40px); padding-inline: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); color: var(--color-muted); font-size: var(--text-body); line-height: var(--text-body--line-height); text-align: start; }
+.date-picker-field:hover { background: var(--color-surface-subtle); }
+.date-picker-field:focus-visible { border-color: var(--color-brand); outline: none; }
+.date-picker-field[aria-invalid=true] { border-color: var(--color-danger); }
+.date-picker-field[aria-invalid=true]:focus-visible { outline: 1px solid var(--color-info); outline-offset: -2px; }
+.date-picker-panel { display: grid; gap: var(--date-picker-space-md); width: 304px; padding: var(--date-picker-space-md); border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
+.date-picker-panel :is(button, [role=option]):focus-visible { outline-offset: -2px; }
 .date-picker-month { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--date-picker-space-xs) * 2); }
 .date-picker-month-select { position: relative; min-width: 0; }
 .date-picker-month-trigger { display: flex; align-items: center; gap: calc(var(--date-picker-space-xs) * 2); height: 32px; padding-inline: calc(var(--date-picker-space-xs) * 4); border-radius: var(--radius-panel); font-size: 12px; line-height: 16px; white-space: nowrap; }

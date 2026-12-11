@@ -1,26 +1,27 @@
-import type { MouseEventHandler, ReactNode } from 'react'
-import { Header, Icon } from './components'
+import { useRef, useState, type MouseEventHandler, type ReactNode } from 'react'
+import { CrmFeedback, Header, Icon } from './components'
+import { EditDealDrawer, type DealEditSection } from './EditDealDrawer'
 import type { Deal, DealTask } from './data'
-import { getDealDueDate, owners, stages } from './prototype-data'
+import { formatCrmDate, getDealDueDate, owners, stages } from './prototype-data'
 
 const tabs = ['Overview', 'Travel Requirements', 'Communication', 'Proposals', 'Activities', 'Documents']
 const unavailable = 'Unavailable'
-const displayStages = ['Proposal', 'Negotiation', 'Won', 'New Inquiry', 'Qualified'] as const
 const taskTones: Record<DealTask['status'], string> = { Completed: 'success', 'In Progress': 'warning', 'To Do': 'info' }
 
 function TravelNotes({ title, items, empty }: { title: string; items?: readonly string[]; empty: string }) {
   return <div>
     <h3>{title}</h3>
-    {items?.length ? <ul role="list">{items.map(item => <li key={item}>{item}</li>)}</ul> : <p>{empty}</p>}
+    {items?.length ? <ul role="list">{items.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p>{empty}</p>}
   </div>
 }
 
 function OverviewIcon({ name, size = 24 }: { name: string; size?: number }) {
+  if (name === 'overview') return <Icon name="dashboard-frame-warning" size={20} />
   return <Icon name={`deal-overview-${name}`} size={size} />
 }
 
-function InactiveIcon({ label, icon }: { label: string; icon: string }) {
-  return <button type="button" className="deal-overview-icon-button" aria-label={label} aria-disabled="true"><OverviewIcon name={icon} /></button>
+function EditIcon({ label, icon, onClick }: { label: string; icon: string; onClick?: MouseEventHandler<HTMLButtonElement> }) {
+  return <button type="button" className="deal-overview-icon-button" aria-label={label} aria-disabled={!onClick || undefined} onClick={onClick}><OverviewIcon name={icon} /></button>
 }
 
 function OverviewCard({ id, title, icon, action, children }: {
@@ -32,17 +33,22 @@ function OverviewCard({ id, title, icon, action, children }: {
   </section>
 }
 
-function OverviewContent({ deal }: { deal: Deal }) {
+function OverviewContent({ deal, sent, openEdit }: { deal: Deal; sent: boolean; openEdit: (section: DealEditSection, trigger: HTMLButtonElement) => void }) {
   const owner = deal.owner && (owners[deal.owner] ?? deal.owner)
   const due = getDealDueDate(deal)
   const summary = [['Deal Value', deal.value], ['Travelers', deal.travellers], ['Travel Dates', deal.travel], ['Destination', deal.destination]]
   const facts = [
     ['Opportunity Name', deal.opportunity], ['Account', deal.company], ['Deal Owner', owner],
     ['Priority', deal.priority ? <span className="badge" data-tone={deal.priority === 'High' ? 'danger' : deal.priority === 'Medium' ? 'warning' : 'success'}>{deal.priority}</span> : undefined],
-    ['Expected Close Date', deal.expectedCloseDate], ['Description', deal.description],
+    ['Expected Close Date', deal.expectedCloseDate && formatCrmDate(deal.expectedCloseDate)], ['Description', deal.description],
   ] as const
+  const departure = Date.parse(deal.departureDate ?? '')
+  const arrival = Date.parse(deal.returnDate ?? '')
+  const compactTravel = Number.isFinite(departure) && Number.isFinite(arrival) && arrival >= departure
+    ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(departure, arrival)
+    : deal.travel
   const travel = [
-    ['Destination', deal.destination, 'destination'], ['Travel Dates', deal.travel, 'dates'],
+    ['Destination', deal.destination, 'destination'], ['Travel Dates', compactTravel, 'dates'],
     ['Travelers', deal.travellers === undefined ? undefined : `${deal.travellers} People`, 'travellers'], ['Travel Type', deal.travelType, 'package'],
   ] as const
   const visited = new Set(deal.stageTrail)
@@ -51,7 +57,10 @@ function OverviewContent({ deal }: { deal: Deal }) {
   }
   const currentIndex = stages.findIndex(({ name }) => name === deal.stage)
   const firstVisit = stages.findIndex(({ name }) => visited.has(name))
-  const checklist = deal.checklist ?? (deal.task ? [{ title: deal.task, status: 'To Do' as const }] : [])
+  const checklist = deal.checklist?.map((task, index) => {
+    const completed = deal.id === 'northstar-retreat' && (sent ? index < 4 : currentIndex >= 1 && index < 2)
+    return completed ? { ...task, status: 'Completed' as const } : task
+  }) ?? (deal.task ? [{ title: deal.task, status: 'To Do' as const }] : [])
 
   return <>
     <section className="surface deal-overview-summary" aria-label="Deal summary">
@@ -62,7 +71,7 @@ function OverviewContent({ deal }: { deal: Deal }) {
       <dl>{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? unavailable}</dd></div>)}</dl>
       <div className="deal-overview-summary-actions">
         <span className="badge" data-tone={deal.stage === 'Won' || deal.stage === 'Proposal' ? 'success' : 'info'}>{deal.stage}</span>
-        <InactiveIcon label="Edit deal" icon="edit-summary" />
+        <EditIcon label="Edit deal" icon="edit-summary" onClick={event => openEdit('overview', event.currentTarget)} />
       </div>
     </section>
     <div className="deal-overview-tabs" role="tablist" aria-label="Deal sections">
@@ -72,10 +81,10 @@ function OverviewContent({ deal }: { deal: Deal }) {
     </div>
     <div id="deal-overview-content" className="deal-overview-columns" role="tabpanel" aria-labelledby="deal-overview-tab">
       <div className="deal-overview-column">
-        <OverviewCard id="deal-overview-facts" title="Deal Overview" icon="overview" action={<InactiveIcon label="Edit deal overview" icon="edit" />}>
+        <OverviewCard id="deal-overview-facts" title="Deal Overview" icon="overview" action={<EditIcon label="Edit deal overview" icon="edit" onClick={event => openEdit('overview', event.currentTarget)} />}>
           <dl className="deal-overview-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? unavailable}</dd></div>)}</dl>
         </OverviewCard>
-        <OverviewCard id="deal-overview-travel" title="Travel Details" icon="travel" action={<InactiveIcon label="Edit travel details" icon="edit" />}>
+        <OverviewCard id="deal-overview-travel" title="Travel Details" icon="travel" action={<EditIcon label="Edit travel details" icon="edit" onClick={event => openEdit('travel', event.currentTarget)} />}>
           <dl className="deal-overview-travel">{travel.map(([label, value, icon]) => <div key={label}>
             <dt><OverviewIcon name={icon} size={20} />{label}</dt><dd>{value ?? unavailable}</dd>
           </div>)}</dl>
@@ -86,14 +95,13 @@ function OverviewContent({ deal }: { deal: Deal }) {
         </OverviewCard>
       </div>
       <div className="deal-overview-column">
-        <OverviewCard id="deal-overview-stage" title="Deal Stage" icon="stages">
-          <ol className="deal-overview-stages" aria-label="Sales stages" dir="ltr">{displayStages.map((name, displayIndex) => {
-            const index = stages.findIndex(stage => stage.name === name)
+        <OverviewCard id="deal-overview-stage" title="Deal stage" icon="stages">
+          <ol className="deal-overview-stages" aria-label="Sales stages" dir="ltr">{stages.map(({ name }, index) => {
             const current = index === currentIndex
             const complete = index < currentIndex && visited.has(name)
             const skipped = firstVisit >= 0 && index > firstVisit && index < currentIndex && !complete
             const status = current ? 'Current' : complete ? 'Completed' : skipped ? 'Skipped' : index < currentIndex ? 'No recorded visit' : 'Pending'
-            const connectsNext = stages[index + 1]?.name === displayStages[displayIndex + 1]
+            const connectsNext = index < stages.length - 1
             return <li key={name} aria-current={current ? 'step' : undefined} data-complete={complete}
               data-connects-next={connectsNext} data-stage-status={status} title={status}>
               <OverviewIcon name={current ? 'stage-current' : complete ? 'stage-complete' : 'stage-pending'} size={24} />
@@ -105,10 +113,10 @@ function OverviewContent({ deal }: { deal: Deal }) {
             <p>{deal.stageNotes?.[deal.stage] ?? deal.task ?? 'No next step added.'}</p>
           </div>
         </OverviewCard>
-        <OverviewCard id="deal-overview-next" title="Next Step" icon="next-step" action={due && deal.task ? <span className="badge" data-tone="info">{due}</span> : undefined}>
+        <OverviewCard id="deal-overview-next" title="Next Step" icon="next-step" action={due && deal.task ? <span className="badge" data-tone="info">{formatCrmDate(due)}</span> : undefined}>
           <p className="text-muted deal-overview-next-task">{deal.task ?? 'No next step added.'}</p>
         </OverviewCard>
-        <OverviewCard id="deal-overview-tasks" title="Tasks & Activities" icon="tasks" action={<InactiveIcon label="Add task" icon="add-task" />}>
+        <OverviewCard id="deal-overview-tasks" title="Task & Activities" icon="tasks" action={<EditIcon label="Edit tasks" icon="edit" />}>
           {checklist.length ? <ul className="deal-overview-activity">
             {checklist.map(({ title, status }) => <li key={title} data-status={status}>
               <input type="checkbox" aria-label={title} checked={status === 'Completed'} disabled />
@@ -121,9 +129,19 @@ function OverviewContent({ deal }: { deal: Deal }) {
   </>
 }
 
-export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack }: {
+export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent, travelTypes, onSave }: {
   deal?: Deal; query: string; onSearch: (query: string) => void; onCreate: () => void; onBack: MouseEventHandler<HTMLAnchorElement>
+  sent: boolean
+  travelTypes: string[]
+  onSave: (deal: Deal, changes: Partial<Deal>) => boolean
 }) {
+  const [dismissed, setDismissed] = useState('')
+  const [edit, setEdit] = useState<{ id: string; section: DealEditSection }>()
+  const editTrigger = useRef<HTMLButtonElement>(null)
+  function closeEdit() {
+    setEdit(undefined)
+    requestAnimationFrame(() => editTrigger.current?.focus())
+  }
   return <main id="deal-details" className="dashboard deal-overview-page flex min-w-0 flex-col">
     <nav className="deal-overview-breadcrumb" aria-label="Breadcrumb">
       <a href="#sales-pipeline" onClick={onBack}>Sale Pipeline</a>
@@ -132,12 +150,20 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack }:
     </nav>
     <Header title="Deal Details" subtitle="View opportunity information, travel requirements, and next steps."
       query={query} onSearch={onSearch} onCreate={onCreate} isPipeline />
-    {deal ? <OverviewContent deal={deal} /> : <p className="surface deal-overview-card">This deal is unavailable.</p>}
+    {deal ? <OverviewContent deal={deal} sent={sent} openEdit={(section, trigger) => {
+      editTrigger.current = trigger
+      setEdit({ id: deal.id, section })
+    }} /> : <p className="surface deal-overview-card">This deal is unavailable.</p>}
+    {edit && deal?.id === edit.id && <EditDealDrawer deal={deal} section={edit.section} travelTypes={travelTypes}
+      onSave={changes => onSave(deal, changes)} onClose={closeEdit} />}
+    {sent && deal && dismissed !== deal.id && <CrmFeedback overlay={deal.id === 'northstar-retreat'} tone="success" title="Proposal sent successfully" onDismiss={() => setDismissed(deal.id)}>
+      The proposal has been sent to {deal.company}.
+    </CrmFeedback>}
     <footer className="surface deal-overview-footer">
       <a href="#sales-pipeline" onClick={onBack}><OverviewIcon name="back" />Back to Pipeline</a>
       {deal && <div>
         <button type="button" aria-disabled="true">Log Activity</button>
-        <a className="primary" href={`#create-proposal/${encodeURIComponent(deal.id)}`}>Create Proposal<OverviewIcon name="forward" /></a>
+        {(sent || (deal.stage !== 'New Inquiry' && deal.stage !== 'Lost')) && <a className="primary" href={`#create-proposal/${encodeURIComponent(deal.id)}${sent ? '?view=sent' : ''}`}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
       </div>}
     </footer>
   </main>

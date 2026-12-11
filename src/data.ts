@@ -10,6 +10,8 @@ export type Deal = {
   date?: string
   destination?: string
   travel?: string
+  departureDate?: string
+  returnDate?: string
   task?: string
   nextStepDue?: string | null
   value?: string
@@ -17,7 +19,7 @@ export type Deal = {
   owner?: string
   timing?: string
   travelType?: string
-  priority?: string
+  priority?: Priority
   primaryContact?: { name: string; role?: string }
   activity?: DealActivity[]
   expectedCloseDate?: string
@@ -60,10 +62,10 @@ export const deals: DashboardDeal[] = [
 ]
 
 export const metrics = [
-  { title: 'Open Deals', value: '12', note: '+2 this month', icon: '7f05c', tone: 'blue' },
-  { title: 'Pending Proposals', value: '5', note: 'Awaiting client response', icon: '1aeac', tone: 'yellow' },
-  { title: 'Pipeline Value', value: '$245,000', note: '+18% vs. last month', icon: '95a2c', tone: 'purple' },
-  { title: 'Won Deals', value: '4', note: '+1 this month', icon: '3e55e', tone: 'green' },
+  { title: 'Open Deals', note: 'Current open pipeline', icon: 'dashboard-kpi-open', tone: 'blue' },
+  { title: 'Pending Proposals', note: 'Waiting client response', icon: 'dashboard-kpi-pending', tone: 'yellow' },
+  { title: 'Pipeline Value', note: 'Total deal value', icon: 'dashboard-kpi-value', tone: 'purple' },
+  { title: 'Won Deals', note: 'Closed as won', icon: 'dashboard-kpi-won', tone: 'green' },
 ]
 
 export const navigation = [
@@ -74,5 +76,5 @@ export const navigation = [
 ] as const
 
 export const pipeline = [
-  ['Won', 45, '5a61a'], ['In Progress', 30, 'ab87d'], ['Pending', 15, 'f295b'], ['Lost', 10, '34c34'],
+  ['Won', '5a61a'], ['In Progress', 'ab87d'], ['Pending', 'f295b'], ['Lost', '34c34'],
 ] as const
