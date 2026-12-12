@@ -80,8 +80,7 @@ export function Sidebar({ collapsed, toggle, current, proposalLink, onPipeline, 
   </aside>
 }
 
-export function Header({ query, onSearch, onCreate, isPipeline, title, subtitle, pipelineTitle, unavailable = false }: { query: string; onSearch: (value: string) => void; onCreate: () => void; isPipeline: boolean; title?: string; subtitle?: string; pipelineTitle?: string; unavailable?: boolean }) {
-  const searchLabel = 'Search account, deals, or proposals'
+export function Header({ query, onSearch, onCreate, isPipeline, title, subtitle, pipelineTitle, searchLabel = 'Search account, deals, or proposals', unavailable = false }: { query: string; onSearch: (value: string) => void; onCreate?: () => void; isPipeline: boolean; title?: string; subtitle?: string; pipelineTitle?: string; searchLabel?: string; unavailable?: boolean }) {
   return <header className="page-header flex items-center justify-between gap-4">
     <div><h1 tabIndex={title ? -1 : undefined}>{title ?? (isPipeline ? pipelineTitle ?? 'Sales Pipeline' : 'Sales Dashboard')}</h1><p>{subtitle ?? (isPipeline ? 'Track and manage your corporate travel opportunities' : 'Overview of your corporate travel sales activities')}</p></div>
     <div className="header-actions flex items-center gap-4">
@@ -89,7 +88,7 @@ export function Header({ query, onSearch, onCreate, isPipeline, title, subtitle,
       <Disclosure className="notifications" label="Notifications" summary={<Icon name="c6ec2" size={20} />}>
         <p>No new notifications.</p>
       </Disclosure>
-      <PrimaryButton className="flex items-center justify-center gap-1 whitespace-nowrap" disabled={unavailable} onClick={onCreate}><Icon name="a6c7d" size={24} />New Opportunity</PrimaryButton>
+      {onCreate && <PrimaryButton className="flex items-center justify-center gap-1 whitespace-nowrap" disabled={unavailable} onClick={onCreate}><Icon name="a6c7d" size={24} />New Opportunity</PrimaryButton>}
     </div>
   </header>
 }
