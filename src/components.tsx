@@ -104,14 +104,14 @@ export function MetricCards({ items }: { items: readonly Metric[] }) {
   </div>
 }
 
-export function Panel({ id, title, icon, children, destination, actionLabel = 'Open Sale Pipeline' }: { id: string; title: string; icon: string; children: ReactNode; destination?: string; actionLabel?: string }) {
+export function Panel({ id, title, icon, children, destination, actionLabel = 'Open Sale Pipeline', hideDecorativeChevron = false }: { id: string; title: string; icon: string; children: ReactNode; destination?: string; actionLabel?: string; hideDecorativeChevron?: boolean }) {
   const chevron = <Icon name="dashboard-frame-chevron" size={20} />
 
   return <section id={id} aria-labelledby={`${id}-title`} className="panel surface min-w-0">
     <header className="flex items-center gap-3">
       <Icon name={icon} size={20} />
       <h2 id={`${id}-title`} className="grow">{title}</h2>
-      {destination ? <a href={destination} aria-label={actionLabel}>{chevron}</a> : chevron}
+      {destination ? <a href={destination} aria-label={actionLabel}>{chevron}</a> : !hideDecorativeChevron && chevron}
     </header>
     {children}
   </section>

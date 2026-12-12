@@ -228,11 +228,18 @@ try {
   assert.equal(await taskSearch.getAttribute('placeholder'), 'Search tasks...')
   await taskSearch.fill('Proposal follow-up')
   const tasks = page.getByRole('table', { name: 'Tasks by deal' })
+  assert.equal(await page.locator('#tasks header img, #task-overview header img').count(), 2)
   await wait(tasks.getByRole('row', { name: /Proposal follow-up.*Atlas/ }))
   assert.equal(await tasks.getByRole('row', { name: /Horizon Consulting/ }).count(), 0)
   await shot('tasks-activities', page.getByRole('heading', { name: 'Tasks & Activities', exact: true }))
   await page.setViewportSize({ width: 390, height: 730 })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const companies = await page.locator('#tasks td:first-child [data-wrap], #task-overview td:nth-child(2) [data-wrap]').evaluateAll(
+      cells => cells.map(cell => cell.scrollWidth <= cell.clientWidth && getComputedStyle(cell).whiteSpace === 'normal'))
+    assert.deepEqual(companies, [true, true])
+  }
   await page.setViewportSize({ width: 1440, height: 1200 })
   await link('Dashboard').click()
   assert.equal(await screenHeader().getByRole('searchbox').inputValue(), '')

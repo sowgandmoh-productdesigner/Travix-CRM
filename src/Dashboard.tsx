@@ -291,17 +291,17 @@ export function Dashboard() {
     { label: 'Action', width: 11.8, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
-    { label: 'Company', width: 23.3, cell: company },
-    { label: 'Destination', width: 20.9, cell: deal => deal.destination },
-    { label: 'Travel dates', width: 27.9, wrap: true, cell: deal => deal.travel },
-    { label: 'Status', width: 27.9, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.followUpStatus} /> },
+    { label: 'Company', width: isTasks ? 39 : 23.3, wrap: isTasks, cell: company },
+    { label: 'Destination', width: isTasks ? 15 : 20.9, cell: deal => deal.destination },
+    { label: 'Travel dates', width: isTasks ? 24 : 27.9, wrap: true, cell: deal => deal.travel },
+    { label: 'Status', width: isTasks ? 22 : 27.9, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.followUpStatus} /> },
   ]
   const taskOverview: Column<DashboardDeal>[] = [
-    { label: 'Task Name', width: 25, cell: deal => deal.task },
-    { label: 'Company', width: 24.7, cell: company },
-    { label: 'Due date', width: 20, wrap: true, cell: deal => deal.nextStepDue ? formatCrmDate(deal.nextStepDue) : dashboardExamples.has(deal.id) && !progressByDeal[deal.id] ? date(deal) : '—' },
-    { label: 'Priority', width: 12.8, cell: deal => <Badge label={liveTaskIds.has(deal.id) ? deal.priority : deal.taskPriority} /> },
-    { label: 'Status', width: 17.5, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.reviewStatus} /> },
+    { label: 'Task Name', width: isTasks ? 24 : 25, cell: deal => deal.task },
+    { label: 'Company', width: isTasks ? 30 : 24.7, wrap: isTasks, cell: company },
+    { label: 'Due date', width: isTasks ? 19 : 20, wrap: true, cell: deal => deal.nextStepDue ? formatCrmDate(deal.nextStepDue) : dashboardExamples.has(deal.id) && !progressByDeal[deal.id] ? date(deal) : '—' },
+    { label: 'Priority', width: isTasks ? 12 : 12.8, cell: deal => <Badge label={liveTaskIds.has(deal.id) ? deal.priority : deal.taskPriority} /> },
+    { label: 'Status', width: isTasks ? 15 : 17.5, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.reviewStatus} /> },
   ]
   const dealOverview: Column<Deal>[] = [
     { label: 'Company', width: 19.1, cell: company },
@@ -412,10 +412,10 @@ export function Dashboard() {
           <DealTable label="Deals requiring review" columns={attention} rows={rows} minWidth={825} />
         </Panel></>}
         <div className="middle-row grid">
-          <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-frame-warning">
+          <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-frame-warning" hideDecorativeChevron={isTasks}>
             <DealTable label="Upcoming follow-ups" columns={followUps} rows={followUpRows} minWidth={428} />
           </Panel>
-          <Panel id="task-overview" title="Opportunities Requesting attention" icon="dashboard-frame-calendar">
+          <Panel id="task-overview" title="Opportunities Requesting attention" icon="dashboard-frame-calendar" hideDecorativeChevron={isTasks}>
             <DealTable label="Tasks by deal" columns={taskOverview} rows={taskRows} minWidth={560} />
           </Panel>
         </div>
