@@ -4,6 +4,10 @@ import { Icon } from './components'
 
 type Option = string | { value: string; label: string }
 
+function searchText(value: string) {
+  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
+}
+
 const chevrons = {
   filter: ['pipeline-dropdown-chevron', 20],
   field: ['pricing-dropdown-chevron', 20],
@@ -12,7 +16,7 @@ const chevrons = {
 
 export function Dropdown({
   label, value, onChange, leadingControl, options, variant = 'field', placeholder,
-  required, errorId, disabled, showTrailingIcon = true, className = '',
+  required, errorId, disabled, showTrailingIcon = true, className = '', searchName,
 }: {
   label: string
   value: string
@@ -26,28 +30,35 @@ export function Dropdown({
   disabled?: boolean
   showTrailingIcon?: boolean
   className?: string
+  searchName?: string
 }) {
   const listId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const anchor = searchName ? input : trigger
   const list = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState<number>()
-  const choices = options.map(option => typeof option === 'string' ? { value: option, label: option } : option)
+  const query = searchName ? searchText(value) : ''
+  const matches = options.map(option => typeof option === 'string' ? { value: option, label: option } : option)
+    .filter(option => !query || searchText(option.label).includes(query))
+  const choices = searchName ? matches.slice(0, 5) : matches
+  const expanded = open && (!searchName || choices.length > 0)
   const selected = choices.findIndex(option => option.value === value)
   const current = active ?? Math.max(0, selected)
   const optionId = (index: number) => `${listId}-${index}`
   const dismiss = useCallback(() => setOpen(false), [])
-  useAnchoredPopup(open, trigger, list, dismiss, true)
+  useAnchoredPopup(expanded, anchor, list, dismiss, true)
 
   useEffect(() => {
     if (!open) return
     function outside(event: PointerEvent) {
       const target = event.target
-      if (target instanceof Node && !trigger.current?.contains(target) && !list.current?.contains(target)) dismiss()
+      if (target instanceof Node && !anchor.current?.contains(target) && !list.current?.contains(target)) dismiss()
     }
     document.addEventListener('pointerdown', outside)
     return () => document.removeEventListener('pointerdown', outside)
-  }, [open, dismiss])
+  }, [open, anchor, dismiss])
 
   useEffect(() => {
     if (open && active !== undefined) list.current?.querySelector('[data-active=true]')?.scrollIntoView({ block: 'nearest' })
@@ -57,7 +68,7 @@ export function Dropdown({
     const option = choices[index]
     if (!option) return
     dismiss()
-    trigger.current?.focus({ preventScroll: true })
+    anchor.current?.focus({ preventScroll: true })
     onChange(option.value)
   }
 
@@ -88,17 +99,44 @@ export function Dropdown({
     }
   }
 
+  function handleSearchKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Escape' && expanded) {
+      event.preventDefault()
+      event.stopPropagation()
+      dismiss()
+    } else if (event.key === 'Enter' && expanded && active !== undefined) {
+      event.preventDefault()
+      choose(active)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!choices.length) return
+      event.preventDefault()
+      const last = choices.length - 1
+      const down = event.key === 'ArrowDown'
+      setActive(!expanded || active === undefined ? (down ? 0 : last)
+        : Math.max(0, Math.min(last, active + (down ? 1 : -1))))
+      setOpen(true)
+    }
+  }
+
   const display = choices[selected]?.label ?? placeholder ?? `Select ${label.toLowerCase()}`
   const [chevron, iconSize] = chevrons[variant]
   return <div className={`pipeline-select crm-dropdown ${className}`.trim()} data-dropdown={variant}>
-    <button ref={trigger} className="pipeline-select-trigger" type="button" role="combobox" disabled={disabled}
+    {searchName ? <input ref={input} className="pipeline-select-trigger" name={searchName} value={value}
+      placeholder={placeholder} autoComplete="off" role="combobox" aria-autocomplete="list" aria-label={label}
+      aria-describedby={errorId} aria-expanded={expanded} aria-controls={listId}
+      aria-invalid={errorId ? true : undefined} aria-required={required} required={required} disabled={disabled}
+      aria-activedescendant={expanded && active !== undefined ? optionId(active) : undefined}
+      onChange={event => { onChange(event.target.value); setActive(undefined); setOpen(true) }}
+      onClick={() => setOpen(true)} onKeyDown={handleSearchKey} onBlur={dismiss}
+    /> : <button ref={trigger} className="pipeline-select-trigger" type="button" role="combobox" disabled={disabled}
       aria-label={label} aria-describedby={errorId ? `${listId}-value ${errorId}` : `${listId}-value`}
       aria-expanded={open} aria-controls={listId} aria-invalid={errorId ? true : undefined} aria-required={required}
       aria-activedescendant={open && choices.length ? optionId(current) : undefined} data-placeholder={selected < 0}
       onClick={() => { setActive(undefined); setOpen(!open) }} onKeyDown={handleKey} onBlur={dismiss}>
       <span id={`${listId}-value`}>{variant === 'filter' ? `${label}: ${display}` : display}</span>
       {showTrailingIcon && <Icon name={chevron} size={iconSize} />}
-    </button>
+    </button>}
     {variant === 'filter' && <div className="pipeline-filter-icon">{leadingControl ?? <Icon name="pipeline-filter" size={20} />}</div>}
     <div ref={list} id={listId} popover="manual" role="listbox" aria-label={label} className="pipeline-option-list crm-dropdown-popup anchored-popup">
       {choices.map((option, index) => <div key={option.value} id={optionId(index)} role="option" aria-selected={selected === index}
