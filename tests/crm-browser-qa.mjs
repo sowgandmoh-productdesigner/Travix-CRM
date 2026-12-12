@@ -204,10 +204,55 @@ try {
   await waitForActiveNav('Sale pipeline')
   await wait(page.getByRole('heading', { name: 'Sales Pipeline', exact: true, level: 1 }))
   assert.match(await screenHeader().innerText(), /Track and manage your corporate travel opportunities/)
-  assert.deepEqual(await pipelineHeaderLayout(), proposalsHeader)
+  const salesHeader = await pipelineHeaderLayout()
+  assert.deepEqual(salesHeader, proposalsHeader)
   assert.equal(await screenHeader().getByRole('searchbox').inputValue(), '')
   assert.match(await proposalOverview.innerText(), /16 total opportunities/)
   await link('Dashboard').click()
+  await wait(page.getByRole('heading', { name: 'Sales Dashboard', exact: true }))
+  const dashboardLayout = await pipelineHeaderLayout()
+  await link('Task & Activities').click()
+  await waitForActiveNav('Task & Activities')
+  await wait(page.getByRole('heading', { name: 'Tasks & Activities', exact: true, level: 1 }))
+  assert.match(await screenHeader().innerText(), /Manage tasks and upcoming follow-ups\./)
+  const taskLayout = await pipelineHeaderLayout()
+  for (const layout of [salesHeader, proposalsHeader, dashboardLayout]) {
+    assert.deepEqual(taskLayout.map(row => row.controls.map(control => control.slice(1))),
+      layout.map(row => row.controls.slice(0, 2).map(control => control.slice(1))))
+  }
+  assert.equal(taskLayout[0].actionsBelow, false)
+  assert.equal(await page.locator('#dashboard .metric').count(), 0)
+  assert.equal(await page.getByRole('heading', { name: 'Requests & Proposals' }).count(), 0)
+  assert.equal(await button('New Task').count(), 0)
+  await wait(page.getByRole('heading', { name: 'Opportunities Requiring Attention', exact: true }))
+  const taskSearch = page.getByRole('searchbox', { name: 'Search tasks...' })
+  assert.equal(await taskSearch.getAttribute('placeholder'), 'Search tasks...')
+  await taskSearch.fill('Proposal follow-up')
+  const tasks = page.getByRole('table', { name: 'Tasks by deal' })
+  assert.equal(await page.locator('#tasks header img, #task-overview header img').count(), 2)
+  await wait(tasks.getByRole('row', { name: /Proposal follow-up.*Atlas/ }))
+  assert.equal(await tasks.getByRole('row', { name: /Horizon Consulting/ }).count(), 0)
+  await shot('tasks-activities', page.getByRole('heading', { name: 'Tasks & Activities', exact: true }))
+  await page.setViewportSize({ width: 390, height: 730 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const companies = await page.locator('#tasks td:first-child [data-wrap], #task-overview td:nth-child(2) [data-wrap]').evaluateAll(
+      cells => cells.map(cell => cell.scrollWidth <= cell.clientWidth && getComputedStyle(cell).whiteSpace === 'normal'))
+    assert.deepEqual(companies, [true, true])
+    const travelDates = page.locator('#tasks td:nth-child(3) .cell-content[data-wrap]')
+    assert.equal(await travelDates.count(), 1)
+    if (width === 1440) {
+      assert.equal(await travelDates.evaluate(cell => {
+        const range = document.createRange()
+        range.selectNodeContents(cell)
+        return range.getClientRects().length
+      }), 1)
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1200 })
+  await link('Dashboard').click()
+  assert.equal(await screenHeader().getByRole('searchbox').inputValue(), '')
   await button('New Opportunity').click()
   await shot('04-opportunity', dialog())
   assert.deepEqual(await dialog().locator('[data-opportunity-field]').evaluateAll(fields =>

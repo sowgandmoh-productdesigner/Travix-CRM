@@ -21,6 +21,7 @@ export function Dashboard() {
   const [dashboardSidebarOverride, setDashboardSidebarOverride] = useState<boolean>()
   const [compactDashboard, setCompactDashboard] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
   const [query, setQuery] = useState('')
+  const [taskQuery, setTaskQuery] = useState('')
   const [initial] = useState(() => {
     try { return { records: readRecords(localStorage), error: '' } }
     catch { return { records: emptyRecords, error: 'Saved CRM data is unavailable. Existing data has been kept.' } }
@@ -46,6 +47,7 @@ export function Dashboard() {
   const create = useRef<HTMLDialogElement>(null)
   const placeholder = useRef<HTMLDialogElement>(null)
   const isProposalPipeline = destination === proposalPipelinePath
+  const isTasks = destination === 'tasks'
   const isPipeline = destination === 'sales-pipeline' || isProposalPipeline
   const isDealDetails = destination.startsWith('deal-details/')
   const isCreateProposal = destination.startsWith('create-proposal/')
@@ -103,9 +105,9 @@ export function Dashboard() {
   useEffect(() => {
     const fromDetails = /^(deal-details|create-proposal)\//.test(previousDestination.current)
     previousDestination.current = destination
-    if (isDealDetails || isCreateProposal) {
+    if (isTasks || isDealDetails || isCreateProposal) {
       window.scrollTo(0, 0)
-      document.querySelector<HTMLElement>(isCreateProposal ? '#create-proposal h1' : '#deal-details h1')?.focus({ preventScroll: true })
+      document.querySelector<HTMLElement>(isTasks ? '#dashboard h1' : isCreateProposal ? '#create-proposal h1' : '#deal-details h1')?.focus({ preventScroll: true })
       return
     }
     if (fromDetails) {
@@ -115,7 +117,7 @@ export function Dashboard() {
       return () => window.cancelAnimationFrame(frame)
     }
     if (window.location.hash) document.getElementById(isPipeline ? 'sales-pipeline' : destination)?.scrollIntoView()
-  }, [destination, isDealDetails, isCreateProposal, isPipeline])
+  }, [destination, isTasks, isDealDetails, isCreateProposal, isPipeline])
 
   useEffect(() => {
     if (!isPipeline || !createdDealId) return
@@ -169,7 +171,10 @@ export function Dashboard() {
   const dealsById = new Map(allDeals.map(deal => [deal.id, deal]))
   const taskRecords = [...deals.map(deal => dealsById.get(deal.id) ?? deal),
     ...allDeals.filter(deal => !dashboardExamples.has(deal.id) && liveTaskIds.has(deal.id))]
-  const taskRows: DashboardDeal[] = taskRecords.filter(deal => !!deal.task && deal.stage !== 'Lost' && matches(deal))
+  const taskSearch = taskQuery.trim().toLowerCase()
+  const taskRows: DashboardDeal[] = taskRecords.filter(deal => !!deal.task && deal.stage !== 'Lost' && (isTasks
+    ? [deal.task, deal.company, deal.opportunity, deal.destination].some(value => value?.toLowerCase().includes(taskSearch))
+    : matches(deal)))
   const followUpRows = taskRows.filter(deal => deal.nextStepDue
     ? deal.nextStepDue >= today
     : dashboardExamples.has(deal.id) && !progressByDeal[deal.id])
@@ -286,17 +291,17 @@ export function Dashboard() {
     { label: 'Action', width: 11.8, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
-    { label: 'Company', width: 23.3, cell: company },
-    { label: 'Destination', width: 20.9, cell: deal => deal.destination },
-    { label: 'Travel dates', width: 27.9, wrap: true, cell: deal => deal.travel },
-    { label: 'Status', width: 27.9, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.followUpStatus} /> },
+    { label: 'Company', width: isTasks ? 30 : 23.3, wrap: isTasks, cell: company },
+    { label: 'Destination', width: isTasks ? 20 : 20.9, cell: deal => deal.destination },
+    { label: 'Travel dates', width: isTasks ? 32 : 27.9, wrap: true, cell: deal => deal.travel },
+    { label: 'Status', width: isTasks ? 18 : 27.9, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.followUpStatus} /> },
   ]
   const taskOverview: Column<DashboardDeal>[] = [
-    { label: 'Task Name', width: 25, cell: deal => deal.task },
-    { label: 'Company', width: 24.7, cell: company },
-    { label: 'Due date', width: 20, wrap: true, cell: deal => deal.nextStepDue ? formatCrmDate(deal.nextStepDue) : dashboardExamples.has(deal.id) && !progressByDeal[deal.id] ? date(deal) : '—' },
-    { label: 'Priority', width: 12.8, cell: deal => <Badge label={liveTaskIds.has(deal.id) ? deal.priority : deal.taskPriority} /> },
-    { label: 'Status', width: 17.5, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.reviewStatus} /> },
+    { label: 'Task Name', width: isTasks ? 24 : 25, cell: deal => deal.task },
+    { label: 'Company', width: isTasks ? 30 : 24.7, wrap: isTasks, cell: company },
+    { label: 'Due date', width: isTasks ? 19 : 20, wrap: true, cell: deal => deal.nextStepDue ? formatCrmDate(deal.nextStepDue) : dashboardExamples.has(deal.id) && !progressByDeal[deal.id] ? date(deal) : '—' },
+    { label: 'Priority', width: isTasks ? 12 : 12.8, cell: deal => <Badge label={liveTaskIds.has(deal.id) ? deal.priority : deal.taskPriority} /> },
+    { label: 'Status', width: isTasks ? 15 : 17.5, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.reviewStatus} /> },
   ]
   const dealOverview: Column<Deal>[] = [
     { label: 'Company', width: 19.1, cell: company },
@@ -373,9 +378,12 @@ export function Dashboard() {
       query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={currentDeal} onBack={backToPipeline} sent={!!savedProposal} proposalLink={proposalLink}
       query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal}
       onDismissSend={feedback?.route === destination ? () => setFeedback(undefined) : undefined} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
-      <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline}
+      <Header query={isTasks ? taskQuery : query} onSearch={isTasks ? setTaskQuery : setQuery}
+        onCreate={isTasks ? undefined : openCreate} isPipeline={isPipeline}
+        title={isTasks ? 'Tasks & Activities' : undefined}
+        searchLabel={isTasks ? 'Search tasks...' : undefined}
         pipelineTitle={isProposalPipeline ? 'Proposals' : undefined}
-        subtitle={isProposalPipeline ? 'Proposals filter active. Create or review proposals.' : undefined}
+        subtitle={isTasks ? 'Manage tasks and upcoming follow-ups.' : isProposalPipeline ? 'Proposals filter active. Create or review proposals.' : undefined}
         unavailable={isPipeline && pipelineUnavailable} />
       {isPipeline && feedback?.route === destination && <CrmFeedback overlay tone="success" title={feedback.title} onDismiss={() => setFeedback(undefined)} />}
       {isPipeline ? <SalesPipeline allDeals={allDeals} createdDeals={added.map(withProgress)} sentProposals={records.sent}
@@ -398,25 +406,25 @@ export function Dashboard() {
             if (isProposalPipeline) window.location.hash = 'sales-pipeline'
           }
         }} boardPosition={pipelineBoardPosition} /> : <>
-        <MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index], note: dashboardNotes[index] }))} />
+        {!isTasks && <><MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index], note: dashboardNotes[index] }))} />
         <Panel id="attention" title="Requests & Proposals" icon="dashboard-frame-warning"
           destination={`#deal-details/${northstarDemo.id}`} actionLabel="Open Northstar Consulting deal details">
           <DealTable label="Deals requiring review" columns={attention} rows={rows} minWidth={825} />
-        </Panel>
+        </Panel></>}
         <div className="middle-row grid">
-          <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-frame-warning">
+          <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-frame-warning" hideDecorativeChevron={isTasks}>
             <DealTable label="Upcoming follow-ups" columns={followUps} rows={followUpRows} minWidth={428} />
           </Panel>
-          <Panel id="task-overview" title="Opportunities Requesting attention" icon="dashboard-frame-calendar">
+          <Panel id="task-overview" title={isTasks ? 'Opportunities Requiring Attention' : 'Opportunities Requesting attention'} icon="dashboard-frame-calendar" hideDecorativeChevron={isTasks}>
             <DealTable label="Tasks by deal" columns={taskOverview} rows={taskRows} minWidth={560} />
           </Panel>
         </div>
-        <div className="bottom-row grid">
+        {!isTasks && <div className="bottom-row grid">
           <Panel id="deals" title="Deal Overview" icon="dashboard-frame-warning" destination="#sales-pipeline">
             <DealTable label="Deal overview" columns={dealOverview} rows={rows} minWidth={782} />
           </Panel>
           <Panel id="pipeline" title="Travel Pipeline" icon="dashboard-frame-chart" destination="#sales-pipeline"><PipelineChart deals={allDeals} /></Panel>
-        </div>
+        </div>}
       </>}
     </main>}
     <DealPanel dialog={details} deal={selectedDeal && (allDeals.find(deal => deal.id === selectedDeal.id) ?? withProgress(selectedDeal))} onMove={moveDeal} onDismiss={restoreDetailFocus} onOpenFullDetails={openFullDetails}
