@@ -73,3 +73,5 @@ Remove the study-branch Preview environment variable and redeploy to disable new
 The study is off in ordinary local builds. Run the existing domain checks with `node --test tests/crm-prototype.test.mjs`. Run the existing CRM Chrome regression in Vite test mode with its documented environment variables.
 
 For the study browser test, build into a temporary directory with `VERCEL=1`, `VERCEL_ENV=preview`, `VERCEL_GIT_COMMIT_REF=feature/clarity-usability-testing`, `VERCEL_URL=travix-study.example`, and `VITE_TRAVIX_CLARITY_PROJECT_ID=test000000`. Set `CRM_STUDY_DIST` to that directory and `CRM_PLAYWRIGHT` to Playwright's `index.mjs`, then run `node tests/clarity-browser.test.mjs` with Chrome installed. The test serves the artifact at a synthetic HTTPS origin and intercepts the tag request. It does not create a Microsoft recording.
+
+Set `CRM_PRODUCTION_DIST` to the output of a regular production build to verify that the same host and tester link leave Clarity and the study dialog disabled in that artifact.

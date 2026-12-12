@@ -11,7 +11,7 @@ const company = 'North Star Consulting'
 const message = 'Fictional QA contact qa@example.invalid'
 const contentTypes = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' }
 
-async function fixture() {
+async function fixture(buildDirectory = dist) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 } })
   const unexpected = []
   const errors = []
@@ -26,7 +26,7 @@ async function fixture() {
       return route.abort()
     }
     const path = url.pathname === '/' ? '/index.html' : url.pathname
-    await route.fulfill({ path: resolve(dist, '.' + path), contentType: contentTypes[extname(path)] })
+    await route.fulfill({ path: resolve(buildDirectory, '.' + path), contentType: contentTypes[extname(path)] })
   })
   context.on('page', page => page.on('pageerror', error => errors.push(error.message)))
   return { context, unexpected, errors }
@@ -163,6 +163,17 @@ try {
   assert.equal(loads, 2)
   assert.equal(await page.evaluate(() => sessionStorage.getItem('travix-study-v1-decision')), 'declined')
   await page.getByText(message, { exact: true }).waitFor()
+  if (process.env.CRM_PRODUCTION_DIST) {
+    const production = await fixture(resolve(process.env.CRM_PRODUCTION_DIST))
+    const productionPage = await production.context.newPage()
+    await productionPage.goto(origin + '/?tester=PILOT')
+    await productionPage.getByRole('heading', { name: 'Sales Dashboard' }).waitFor()
+    assert.equal(await productionPage.locator('#root').getAttribute('data-clarity-mask'), null)
+    assert.equal(await productionPage.getByRole('button', { name: 'Accept recording' }).count(), 0)
+    assert.equal(await productionPage.locator('script[src="' + tag + '"]').count(), 0)
+    assert.equal(await productionPage.evaluate(() => sessionStorage.getItem('travix-study-v1-participant')), null)
+    assert.deepEqual(production.errors, [])
+  }
   console.log('Study Chrome checks passed with a stubbed Clarity endpoint.')
 } finally {
   await browser.close()
