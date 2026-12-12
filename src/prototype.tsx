@@ -65,11 +65,19 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
     if (view === 'Board') board.current?.scrollTo({ left: boardPosition.current })
   }, [view, boardPosition])
   const travelTypes = [...new Set(dataset.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()
+  const creationOrder = new Map(createdDeals.map((deal, index) => [deal.id, index]))
   const rows = dataset.filter(deal =>
     matches(deal) &&
     matchesPipelineScope(deal, scope) &&
     matchesPipelineTravelType(deal, travelType)
-  ).sort((first, second) => sort === 'Company' ? first.company.localeCompare(second.company) : dealValue(second.value) - dealValue(first.value))
+  ).sort((first, second) => {
+    if (sort === 'Company') return first.company.localeCompare(second.company)
+    if (sort === 'Newest first') {
+      const newestFirst = (creationOrder.get(second.id) ?? -1) - (creationOrder.get(first.id) ?? -1)
+      if (newestFirst) return newestFirst
+    }
+    return dealValue(second.value) - dealValue(first.value)
+  })
   const stageGroups = stages.map(stage => ({ ...stage, deals: rows.filter(deal => deal.stage === stage.name) }))
   const overviewGroups = stages.map(stage => ({ ...stage, deals: dataset.filter(deal => deal.stage === stage.name) }))
   const emptyState = networkError ? {
@@ -122,7 +130,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
       </div>
       <div className="pipeline-selects flex flex-wrap gap-3">
         <Dropdown variant="filter" className="pipeline-travel-type" label="Travel type" value={travelType} options={['All', ...travelTypes]} onChange={value => onPreferencesChange({ ...preferences, travelType: value })} />
-        <Dropdown variant="filter" className="pipeline-sort" label="Sort" value={sort} options={['Deal value', 'Company']} onChange={value => onPreferencesChange({ ...preferences, sort: value })} leadingControl={
+        <Dropdown variant="filter" className="pipeline-sort" label="Sort" value={sort} options={['Newest first', 'Deal value', 'Company']} onChange={value => onPreferencesChange({ ...preferences, sort: value })} leadingControl={
           <Disclosure className="pipeline-scope" label={scope === 'All deals' ? 'Filter deals' : `Filter deals, ${scope} selected`} summary={<span className="pipeline-scope-icon" data-filtered={scope !== 'All deals'}><Icon name="pipeline-filter" size={20} /></span>}>
             <div className="pipeline-scope-menu surface" role="group" aria-label="Deal scope">
               {dealScopes.map(label => <button key={label} type="button" aria-pressed={scope === label} onClick={event => {

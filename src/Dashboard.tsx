@@ -10,7 +10,14 @@ import { calendarDate, emptyRecords, proposalTotal, readRecords, recordSend, sav
 
 export function Dashboard() {
   const [pipelineSidebarOverride, setPipelineSidebarOverride] = useState<boolean>()
-  const [pipelinePreferences, setPipelinePreferences] = useState<PipelinePreferences>({ view: 'Board', scope: 'All deals', travelType: 'All', sort: 'Deal value' })
+  const [pipelinePreferences, setPipelinePreferences] = useState<PipelinePreferences>(() => {
+    let sort = 'Newest first'
+    try {
+      const saved = sessionStorage.getItem('travix-pipeline-sort')
+      if (saved === 'Deal value' || saved === 'Company') sort = saved
+    } catch { /* Sorting still works when session storage is unavailable. */ }
+    return { view: 'Board', scope: 'All deals', travelType: 'All', sort }
+  })
   const [dashboardSidebarOverride, setDashboardSidebarOverride] = useState<boolean>()
   const [compactDashboard, setCompactDashboard] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
   const [query, setQuery] = useState('')
@@ -324,6 +331,12 @@ export function Dashboard() {
     id: 'proposal-northstar-retreat', deal: northstarDemo, draft: demoDraft,
     totalMinor: demoTotal, sentAt: '2026-12-07T12:00:00Z',
   } : undefined)) : undefined
+  const currentDeal = detailDeal && withProgress(detailDeal)
+  const proposalLink = currentDeal && (savedProposal || !['New Inquiry', 'Won', 'Lost'].includes(currentDeal.stage))
+    ? `#create-proposal/${encodeURIComponent(currentDeal.id)}${savedProposal ? '?view=sent' : ''}` : undefined
+  const activeNav = isCreateProposal && proposalLink ? 'proposals'
+    : isDealDetails || isCreateProposal ? 'sales-pipeline'
+    : ['sales-pipeline', 'tasks', 'pipeline'].includes(routePath) ? routePath : 'dashboard'
 
   function sendProposal(deal: Deal, draft: ProposalDraft) {
     const updated = commit(previous => recordSend(previous, deal, draft, new Date()))
@@ -336,7 +349,9 @@ export function Dashboard() {
   }
 
   return <div className="shell" data-collapsed={sidebarCollapsed} data-view={usesPipelineSidebar ? 'pipeline' : 'dashboard'} data-linked-sidebar={!usesPipelineSidebar || isDealDetails || undefined}>
-    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={isDealDetails || isCreateProposal ? 'sales-pipeline' : destination} onUnavailable={openUnavailable} isPipeline={usesPipelineSidebar} linkedFrame={!usesPipelineSidebar || isDealDetails} />
+    <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={activeNav}
+      proposalLink={isCreateProposal && proposalLink ? `#${destination}` : proposalLink}
+      onUnavailable={openUnavailable} linkedFrame={!usesPipelineSidebar || isDealDetails} />
     {storageError && <p className="proposal-notice" role="alert">{storageError}</p>}
     {isCreateProposal ? <CreateProposal key={detailId} deal={detailDeal ? withProgress(detailDeal) : undefined}
       draft={detailDeal ? proposalDrafts[detailDeal.id] : undefined}
@@ -347,7 +362,7 @@ export function Dashboard() {
           drafts: { ...previous.drafts, [detailDeal.id]: { ...(previous.drafts[detailDeal.id] ?? defaultDraft(detailDeal)), ...changes } },
         }))
       }}
-      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline} sent={!!savedProposal}
+      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={currentDeal} onBack={backToPipeline} sent={!!savedProposal} proposalLink={proposalLink}
       query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal}
       onDismissSend={feedback?.route === destination ? () => setFeedback(undefined) : undefined} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} unavailable={isPipeline && pipelineUnavailable} />
@@ -358,7 +373,13 @@ export function Dashboard() {
           setPipelineUnavailable(false)
         }}
         matches={matches} query={query} clearSearch={() => setQuery('')} onDetails={openDetails} onCreate={openCreate}
-        preferences={pipelinePreferences} onPreferencesChange={setPipelinePreferences} boardPosition={pipelineBoardPosition} /> : <>
+        preferences={pipelinePreferences} onPreferencesChange={preferences => {
+          if (preferences.sort !== pipelinePreferences.sort) {
+            try { sessionStorage.setItem('travix-pipeline-sort', preferences.sort) }
+            catch { /* Sorting still works when session storage is unavailable. */ }
+          }
+          setPipelinePreferences(preferences)
+        }} boardPosition={pipelineBoardPosition} /> : <>
         <MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index], note: dashboardNotes[index] }))} />
         <Panel id="attention" title="Requests & Proposals" icon="dashboard-frame-warning"
           destination={`#deal-details/${northstarDemo.id}`} actionLabel="Open Northstar Consulting deal details">
@@ -384,8 +405,13 @@ export function Dashboard() {
       onCreateProposal={deal => { details.current?.close(); window.location.hash = `create-proposal/${encodeURIComponent(deal.id)}` }} />
     <dialog ref={placeholder} className="surface modal" aria-labelledby="unavailable-title">
       <h2 id="unavailable-title">{unavailable}</h2>
-      <p className="mb-4">This screen isn’t part of this prototype.</p>
-      <form method="dialog"><PrimaryButton type="submit">Back</PrimaryButton></form>
+      <p className="mb-4">{unavailable === 'Proposals'
+        ? 'Open a qualified opportunity from Sales Pipeline to create or view its proposal.'
+        : 'This screen isn’t part of this prototype.'}</p>
+      <form method="dialog" className="flex gap-3">
+        <PrimaryButton type="submit">Back</PrimaryButton>
+        {unavailable === 'Proposals' && <a className="primary" href="#sales-pipeline" onClick={() => placeholder.current?.close()}>Go to Sales Pipeline</a>}
+      </form>
     </dialog>
     <NewOpportunityDrawer dialog={create} onCreate={addOpportunity} travelTypes={travelTypes} />
   </div>

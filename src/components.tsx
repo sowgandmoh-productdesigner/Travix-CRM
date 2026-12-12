@@ -45,9 +45,8 @@ export function Disclosure({ className, label, children, summary }: { className:
   </details>
 }
 
-export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline, linkedFrame }: { collapsed: boolean; toggle: () => void; current: string; onUnavailable: (label: string) => void; isPipeline: boolean; linkedFrame: boolean }) {
+export function Sidebar({ collapsed, toggle, current, proposalLink, onUnavailable, linkedFrame }: { collapsed: boolean; toggle: () => void; current: string; proposalLink?: string; onUnavailable: (label: string) => void; linkedFrame: boolean }) {
   const [profileSelected, setProfileSelected] = useState(false)
-  const activeId = isPipeline ? current : 'dashboard'
 
   return <aside className="sidebar flex flex-col" data-collapsed={collapsed}>
     <div className="sidebar-heading">
@@ -58,13 +57,14 @@ export function Sidebar({ collapsed, toggle, current, onUnavailable, isPipeline,
     </div>
     <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-2.5">
       {navigation.map(([label, icon, id, activeIcon]) => {
-        const isActive = id === activeId
-        const navIcon = isActive && activeIcon && (!linkedFrame || !collapsed) ? activeIcon : icon
+        const href = id ? `#${id}` : label === 'Proposals' ? proposalLink : undefined
+        const isActive = href && (id === current || label === 'Proposals' && current === 'proposals')
+        const navIcon = isActive && activeIcon ? activeIcon : icon
         const displayLabel = linkedFrame && id === 'dashboard' ? 'Dashboards' : linkedFrame && id === 'sales-pipeline' ? 'Sales Pipeline' : label
         const content = <><Icon name={navIcon} size={20} /><span>{displayLabel}</span></>
         const style = 'nav-item flex items-center gap-3 text-left'
-        return id
-          ? <a className={style} key={label} href={`#${id}`} aria-label={label} aria-current={isActive ? 'page' : undefined} title={label}>{content}</a>
+        return href
+          ? <a className={style} key={label} href={href} aria-label={label} aria-current={isActive ? 'page' : undefined} title={label}>{content}</a>
           : <button className={style} key={label} type="button" aria-label={label} title={label} onClick={() => onUnavailable(label)}>{content}</button>
       })}
     </nav>
