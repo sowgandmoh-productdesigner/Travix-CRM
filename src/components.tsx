@@ -45,7 +45,7 @@ export function Disclosure({ className, label, children, summary }: { className:
   </details>
 }
 
-export function Sidebar({ collapsed, toggle, current, proposalLink, onUnavailable, linkedFrame }: { collapsed: boolean; toggle: () => void; current: string; proposalLink?: string; onUnavailable: (label: string) => void; linkedFrame: boolean }) {
+export function Sidebar({ collapsed, toggle, current, proposalLink, onUnavailable, linkedFrame }: { collapsed: boolean; toggle: () => void; current: string; proposalLink: string; onUnavailable: (label: string) => void; linkedFrame: boolean }) {
   const [profileSelected, setProfileSelected] = useState(false)
 
   return <aside className="sidebar flex flex-col" data-collapsed={collapsed}>
@@ -57,8 +57,8 @@ export function Sidebar({ collapsed, toggle, current, proposalLink, onUnavailabl
     </div>
     <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-2.5">
       {navigation.map(([label, icon, id, activeIcon]) => {
-        const href = id ? `#${id}` : label === 'Proposals' ? proposalLink : undefined
-        const isActive = href && (id === current || label === 'Proposals' && current === 'proposals')
+        const href = id === 'proposals' ? proposalLink : id ? `#${id}` : undefined
+        const isActive = id === current
         const navIcon = isActive && activeIcon ? activeIcon : icon
         const displayLabel = linkedFrame && id === 'dashboard' ? 'Dashboards' : linkedFrame && id === 'sales-pipeline' ? 'Sales Pipeline' : label
         const content = <><Icon name={navIcon} size={20} /><span>{displayLabel}</span></>

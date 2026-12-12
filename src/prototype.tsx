@@ -7,7 +7,9 @@ import { dealValue, formatCrmDate, getDealDueDate, isOpenDeal, openPipelineValue
 const wholeCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 })
 const decimalCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' })
 const currency = { format: (value: number) => (Number.isInteger(value) ? wholeCurrency : decimalCurrency).format(value) }
-const dealScopes = ['All deals', 'My deals', 'High priority']
+export const proposalScope = 'Proposals'
+export const proposalPipelinePath = 'sales-pipeline?scope=proposals'
+const dealScopes = ['All deals', 'My deals', 'High priority', proposalScope]
 const pipelineViews = [['Board', 'pipeline-board'], ['List', '23faa']] as const
 
 export type PipelinePreferences = { view: 'Board' | 'List'; scope: string; travelType: string; sort: string }
@@ -43,9 +45,10 @@ function PipelineDealCard({ deal, onDetails }: { deal: Deal; onDetails: (deal: D
   </button>
 }
 
-export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSearch, onDetails, onCreate, preferences, onPreferencesChange, boardPosition, networkError, onRetry }: {
+export function SalesPipeline({ allDeals, createdDeals, sentProposals, matches, query, clearSearch, onDetails, onCreate, preferences, onPreferencesChange, boardPosition, networkError, onRetry }: {
   allDeals: Deal[]
   createdDeals: Deal[]
+  sentProposals: Readonly<Record<string, unknown>>
   networkError: boolean
   onRetry: () => void
   matches: (deal: Deal) => boolean
@@ -69,6 +72,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
   const rows = dataset.filter(deal =>
     matches(deal) &&
     matchesPipelineScope(deal, scope) &&
+    (scope !== proposalScope || Object.hasOwn(sentProposals, deal.id) || ['Qualified', 'Proposal', 'Negotiation'].includes(deal.stage)) &&
     matchesPipelineTravelType(deal, travelType)
   ).sort((first, second) => {
     if (sort === 'Company') return first.company.localeCompare(second.company)
