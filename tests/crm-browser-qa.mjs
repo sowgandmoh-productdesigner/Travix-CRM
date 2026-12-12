@@ -157,6 +157,27 @@ try {
   assert.equal(await dialog().count(), 0)
   await wait(page.getByRole('heading', { name: 'Proposals', exact: true, level: 1 }))
   assert.match(await screenHeader().innerText(), /Proposals filter active/)
+  async function pipelineHeaderLayout() {
+    const layouts = []
+    for (const width of [1440, 1280, 1024, 768, 390]) {
+      await page.setViewportSize({ width, height: 1200 })
+      layouts.push(await screenHeader().evaluate(header => {
+        const [copy, actions] = header.children
+        const bounds = header.getBoundingClientRect()
+        return {
+          controls: [...actions.children].map(control => {
+            const rect = control.getBoundingClientRect()
+            return [rect.x - bounds.x, rect.width, rect.height].map(Math.round)
+          }),
+          actionsBelow: actions.getBoundingClientRect().top >= copy.getBoundingClientRect().bottom,
+        }
+      }))
+    }
+    await page.setViewportSize({ width: 1440, height: 1200 })
+    return layouts
+  }
+  const proposalsHeader = await pipelineHeaderLayout()
+  assert.equal(proposalsHeader[0].actionsBelow, false)
   await wait(page.getByRole('region', { name: 'Qualified', exact: true }).locator('.pipeline-deal').first())
   assert.equal(await page.getByRole('region', { name: 'New Inquiry', exact: true }).locator('.pipeline-deal').count(), 0)
   const proposalOverview = page.getByRole('region', { name: 'Deal Overview', exact: true })
@@ -183,6 +204,7 @@ try {
   await waitForActiveNav('Sale pipeline')
   await wait(page.getByRole('heading', { name: 'Sales Pipeline', exact: true, level: 1 }))
   assert.match(await screenHeader().innerText(), /Track and manage your corporate travel opportunities/)
+  assert.deepEqual(await pipelineHeaderLayout(), proposalsHeader)
   assert.equal(await screenHeader().getByRole('searchbox').inputValue(), '')
   assert.match(await proposalOverview.innerText(), /16 total opportunities/)
   await link('Dashboard').click()

@@ -375,7 +375,7 @@ export function Dashboard() {
       onDismissSend={feedback?.route === destination ? () => setFeedback(undefined) : undefined} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline}
         pipelineTitle={isProposalPipeline ? 'Proposals' : undefined}
-        subtitle={isProposalPipeline ? 'Proposals filter active. Create proposals for qualified opportunities and review drafts or sent proposals.' : undefined}
+        subtitle={isProposalPipeline ? 'Proposals filter active. Create or review proposals.' : undefined}
         unavailable={isPipeline && pipelineUnavailable} />
       {isPipeline && feedback?.route === destination && <CrmFeedback overlay tone="success" title={feedback.title} onDismiss={() => setFeedback(undefined)} />}
       {isPipeline ? <SalesPipeline allDeals={allDeals} createdDeals={added.map(withProgress)} sentProposals={records.sent}
