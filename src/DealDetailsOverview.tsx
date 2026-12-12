@@ -1,4 +1,5 @@
-import { useRef, useState, type MouseEventHandler, type ReactNode } from 'react'
+import { studyEvent } from './study'
+import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react'
 import { CrmFeedback, Header, Icon } from './components'
 import { EditDealDrawer, type DealEditSection } from './EditDealDrawer'
 import type { Deal, DealTask } from './data'
@@ -133,13 +134,26 @@ function OverviewContent({ deal, sent, openEdit }: { deal: Deal; sent: boolean; 
   </>
 }
 
-export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent, travelTypes, onSave, onDismissSend }: {
+export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent, studyDeal, travelTypes, onSave, onDismissSend }: {
   deal?: Deal; query: string; onSearch: (query: string) => void; onCreate: () => void; onBack: MouseEventHandler<HTMLAnchorElement>
   sent: boolean
+  studyDeal?: 'created' | 'example'
   travelTypes: string[]
   onSave: (deal: Deal, changes: Partial<Deal>) => boolean
   onDismissSend?: () => void
 }) {
+  useEffect(() => {
+    if (!deal?.id || !sent) return
+    const stage = document.querySelector('[aria-labelledby="deal-overview-stage"]')
+    if (!stage || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      observer.disconnect()
+      studyEvent('deal_status_viewed', studyDeal)
+    }, { threshold: 0.5 })
+    observer.observe(stage)
+    return () => observer.disconnect()
+  }, [deal?.id, sent, studyDeal])
   const [edit, setEdit] = useState<{ id: string; section: DealEditSection }>()
   const editTrigger = useRef<HTMLButtonElement>(null)
   function closeEdit() {
@@ -167,7 +181,7 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, s
       <a href="#sales-pipeline" onClick={onBack}><OverviewIcon name="back" />Back to Pipeline</a>
       {deal && <div>
         <button type="button" aria-disabled="true">Log Activity</button>
-        {(sent || !['New Inquiry', 'Won', 'Lost'].includes(deal.stage)) && <a className="primary" href={`#create-proposal/${encodeURIComponent(deal.id)}${sent ? '?view=sent' : ''}`}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
+        {(sent || !['New Inquiry', 'Won', 'Lost'].includes(deal.stage)) && <a className="primary" onClick={() => { if (!sent) studyEvent('create_proposal_clicked', studyDeal) }} href={`#create-proposal/${encodeURIComponent(deal.id)}${sent ? '?view=sent' : ''}`}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
       </div>}
     </footer>
   </main>

@@ -6,6 +6,7 @@ import { readRecords } from './crm-prototype-store'
 import './styles.css'
 import './deal-details.css'
 import './motion.css'
+import { studyConsentAvailable } from './study'
 
 if (import.meta.env.MODE === 'test') {
   const testCase = new URLSearchParams(location.search).get('crm-test')
@@ -18,7 +19,10 @@ if (import.meta.env.MODE === 'test') {
   }
 }
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!
+if (studyConsentAvailable) root.setAttribute('data-clarity-mask', 'true')
+
+createRoot(root).render(
   <StrictMode>
     <Dashboard />
   </StrictMode>,

@@ -5,6 +5,7 @@ import { Dropdown } from './Dropdown'
 import { containConfirmationTab } from './dialog-focus'
 import { isCalendarDate, priceMinor } from './crm-prototype-store'
 import { formatCrmDate } from './prototype-data'
+import { studyEvent } from './study'
 import type { Deal } from './data'
 
 const fields = [
@@ -21,6 +22,12 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
   travelTypes: string[]
   onCreate: (deal: Deal) => boolean
 }) {
+  const started = useRef(false)
+  function start() {
+    if (started.current) return
+    started.current = true
+    studyEvent('opportunity_form_started')
+  }
   const confirm = useRef<HTMLDialogElement>(null)
   const keepEditing = useRef<HTMLButtonElement>(null)
   const form = useRef<HTMLFormElement>(null)
@@ -62,6 +69,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
 
   function close() {
     dialog.current?.close()
+    started.current = false
     form.current?.reset()
     setDeparture('')
     setArrival('')
@@ -75,6 +83,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
       openDiscardConfirmation()
       return
     }
+    studyEvent('opportunity_cancelled')
     close()
   }
 
@@ -96,6 +105,8 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
     setErrors(nextErrors)
     const first = Object.keys(nextErrors)[0]
     if (first) {
+      studyEvent('opportunity_validation_error')
+      studyEvent('form_validation_error')
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(`[data-opportunity-field="${first}"] :is(input:not([type=hidden]), button)`)?.focus())
       return
     }
@@ -133,7 +144,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
         </div>
         <p>Enter the details of a new corporate travel request</p>
       </header>
-      <form ref={form} onSubmit={submit} noValidate autoComplete="off" className="opportunity-form">
+      <form ref={form} onChange={start} onSubmit={submit} noValidate autoComplete="off" className="opportunity-form">
         <div className="drawer-body proposal-fields opportunity-fields">
           {fields.map(([name, label, placeholder]) => {
             const errorId = errors[name] ? `opportunity-${name}-error` : undefined
@@ -141,7 +152,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
               {name === 'travelType' ? <>
                 <span>{label} *</span>
                 <Dropdown variant="text-field" label={label} value={travelType} options={travelTypes}
-                  onChange={setTravelType} placeholder={placeholder} required errorId={errorId} showTrailingIcon={false} />
+                  onChange={value => { start(); setTravelType(value) }} placeholder={placeholder} required errorId={errorId} showTrailingIcon={false} />
                 <input type="hidden" name={name} value={travelType} />
               </> : <label>{label}{name !== 'budget' && ' *'}
                 <input name={name} placeholder={placeholder} required={name !== 'budget'} autoComplete="off" autoFocus={name === 'company'}
@@ -153,11 +164,11 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
           })}
           <div className="proposal-field-row">
             <div data-opportunity-field="departure" aria-describedby={errors.departure ? 'opportunity-departure-error' : undefined}>
-              <DatePicker label="Departure date *" value={departure} onChange={setDeparture} errorId={errors.departure ? 'opportunity-departure-error' : undefined} />
+              <DatePicker label="Departure date *" value={departure} onChange={value => { start(); setDeparture(value) }} errorId={errors.departure ? 'opportunity-departure-error' : undefined} />
               {errors.departure && <small id="opportunity-departure-error" role="alert">{errors.departure}</small>}
             </div>
             <div data-opportunity-field="arrival" aria-describedby={errors.arrival ? 'opportunity-arrival-error' : undefined}>
-              <DatePicker label="Return date *" value={arrival} onChange={setArrival} errorId={errors.arrival ? 'opportunity-arrival-error' : undefined} />
+              <DatePicker label="Return date *" value={arrival} onChange={value => { start(); setArrival(value) }} errorId={errors.arrival ? 'opportunity-arrival-error' : undefined} />
               {errors.arrival && <small id="opportunity-arrival-error" role="alert">{errors.arrival}</small>}
             </div>
           </div>
@@ -180,6 +191,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
           const destination = leaveTo.current
           leaveTo.current = null
           confirm.current?.close()
+          studyEvent('opportunity_cancelled')
           close()
           if (destination !== null) location.hash = destination
         }}>Discard Changes</button>

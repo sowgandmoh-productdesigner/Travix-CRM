@@ -5,6 +5,8 @@ import { DealPanel, matchesPipelineScope, matchesPipelineTravelType, SalesPipeli
 import { boardDeals, demoAwaitingResponse, formatCrmDate, isOpenDeal, northstarDemo, openPipelineValue, priorDemoDeals, stageNextSteps, type PipelineStage } from './prototype-data'
 import { DealDetailsOverview } from './DealDetailsOverview'
 import { CreateProposal, defaultDraft } from './CreateProposal'
+import { StudyConsent } from './StudyConsent'
+import { recordsStorage, studyConsentAvailable, studyEvent } from './study'
 import { NewOpportunityDrawer } from './NewOpportunityDrawer'
 import { calendarDate, emptyRecords, proposalTotal, readRecords, recordSend, saveRecords, type CrmRecords, type ProposalDraft } from './crm-prototype-store'
 
@@ -14,8 +16,9 @@ export function Dashboard() {
   const [dashboardSidebarOverride, setDashboardSidebarOverride] = useState<boolean>()
   const [compactDashboard, setCompactDashboard] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
   const [query, setQuery] = useState('')
+  const pipelineSearching = useRef(false)
   const [initial] = useState(() => {
-    try { return { records: readRecords(localStorage), error: '' } }
+    try { return { records: readRecords(recordsStorage()), error: '' } }
     catch { return { records: emptyRecords, error: 'Saved CRM data is unavailable. Existing data has been kept.' } }
   })
   const [records, setRecords] = useState(initial.records)
@@ -49,12 +52,13 @@ export function Dashboard() {
       const previous = currentRecords.current
       const next = change(previous)
       if (next === previous) return false
-      const updated = saveRecords(localStorage, previous, next)
+      const updated = saveRecords(recordsStorage(), previous, next)
       currentRecords.current = updated
       setRecords(updated)
       setStorageError('')
       return true
     } catch (error) {
+      studyEvent('submission_failed')
       setStorageError(error instanceof Error ? error.message : 'Changes could not be saved.')
       return false
     }
@@ -80,6 +84,7 @@ export function Dashboard() {
     function syncLocation() {
       const route = window.location.hash.slice(1) || 'dashboard'
       setDestination(route)
+      pipelineSearching.current = false
       setFeedback(current => current?.route === route ? current : undefined)
     }
     window.addEventListener('hashchange', syncLocation)
@@ -203,6 +208,7 @@ export function Dashboard() {
     detailTrigger.current = isPipeline && document.activeElement instanceof HTMLElement ? document.activeElement : null
     setSelectedDeal(deal)
     details.current?.showModal()
+    if (isPipeline && details.current?.open) studyEvent('opportunity_selected', dealKind(deal))
   }
 
   function openFullDetails(deal: Deal) {
@@ -258,7 +264,9 @@ export function Dashboard() {
   }
 
   function openCreate() {
-    create.current?.showModal()
+    if (!create.current || create.current.open) return
+    create.current.showModal()
+    studyEvent('new_opportunity_opened')
   }
 
   function openUnavailable(label: string) {
@@ -301,6 +309,7 @@ export function Dashboard() {
 
   function addOpportunity(deal: Deal) {
     if (!commit(previous => ({ ...previous, added: [...previous.added, deal] }))) return false
+    studyEvent('opportunity_created', 'created')
     if (!matches(deal)) setQuery('')
     setPipelinePreferences(previous => ({
       ...previous,
@@ -324,9 +333,37 @@ export function Dashboard() {
     totalMinor: demoTotal, sentAt: '2026-12-07T12:00:00Z',
   } : undefined)) : undefined
 
+  function dealKind(deal: Deal) {
+    return added.some(item => item.id === deal.id) ? 'created' : 'example'
+  }
+
+  const viewedRoute = useRef<string>(undefined)
+  const [consentVersion, setConsentVersion] = useState(0)
+  useEffect(() => {
+    const view = isDealDetails ? routePath : isPipeline ? 'sales-pipeline' : isCreateProposal ? routePath : 'dashboard'
+    const key = consentVersion + ':' + view + (isPipeline && pipelineUnavailable ? ':unavailable' : '')
+    if (viewedRoute.current === key) return
+    viewedRoute.current = key
+    if (isPipeline) studyEvent(pipelineUnavailable ? 'navigation_error' : 'pipeline_viewed')
+    else if (!isDealDetails && !isCreateProposal) studyEvent('dashboard_viewed')
+    else if (!detailDeal) studyEvent('navigation_error')
+    else if (isDealDetails) {
+      const kind = dealKind(detailDeal)
+      studyEvent('deal_details_viewed', kind)
+      if (records.sent[detailDeal.id]) studyEvent('deal_tracking_viewed', kind)
+    }
+  }, [destination, consentVersion, pipelineUnavailable, detailDeal, records.sent, isPipeline, isDealDetails, isCreateProposal, routePath])
+
+  function search(value: string) {
+    if (isPipeline && value.trim() && !pipelineSearching.current) studyEvent('pipeline_search_used')
+    pipelineSearching.current = isPipeline && !!value.trim()
+    setQuery(value)
+  }
+
   function sendProposal(deal: Deal, draft: ProposalDraft) {
     const updated = commit(previous => recordSend(previous, deal, draft, new Date()))
     if (updated) {
+      studyEvent('proposal_sent', dealKind(deal))
       const route = `deal-details/${encodeURIComponent(deal.id)}`
       setFeedback({ route, title: 'Proposal sent successfully' })
       window.location.hash = route
@@ -338,26 +375,29 @@ export function Dashboard() {
     <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={isDealDetails || isCreateProposal ? 'sales-pipeline' : destination} onUnavailable={openUnavailable} isPipeline={usesPipelineSidebar} linkedFrame={!usesPipelineSidebar || isDealDetails} />
     {storageError && <p className="proposal-notice" role="alert">{storageError}</p>}
     {isCreateProposal ? <CreateProposal key={detailId} deal={detailDeal ? withProgress(detailDeal) : undefined}
-      draft={detailDeal ? proposalDrafts[detailDeal.id] : undefined}
+      draft={detailDeal ? proposalDrafts[detailDeal.id] : undefined} studyDeal={detailDeal ? dealKind(detailDeal) : undefined}
       sent={savedProposal} route={new URLSearchParams(routeQuery)} onSend={sendProposal}
       onDraftChange={changes => {
-        if (detailDeal) commit(previous => ({
+        return !!detailDeal && commit(previous => ({
           ...previous,
           drafts: { ...previous.drafts, [detailDeal.id]: { ...(previous.drafts[detailDeal.id] ?? defaultDraft(detailDeal)), ...changes } },
         }))
       }}
-      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline} sent={!!savedProposal}
+      query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={detailDeal ? withProgress(detailDeal) : undefined} onBack={backToPipeline} sent={!!savedProposal} studyDeal={detailDeal ? dealKind(detailDeal) : undefined}
       query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal}
       onDismissSend={feedback?.route === destination ? () => setFeedback(undefined) : undefined} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
-      <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} unavailable={isPipeline && pipelineUnavailable} />
+      <Header query={query} onSearch={search} onCreate={() => openCreate()} isPipeline={isPipeline} unavailable={isPipeline && pipelineUnavailable} />
       {isPipeline && feedback?.route === destination && <CrmFeedback overlay tone="success" title={feedback.title} onDismiss={() => setFeedback(undefined)} />}
       {isPipeline ? <SalesPipeline allDeals={allDeals} createdDeals={added.map(withProgress)}
         networkError={pipelineUnavailable} onRetry={() => {
           sessionStorage.removeItem('travix-test-pipeline-fail')
           setPipelineUnavailable(false)
         }}
-        matches={matches} query={query} clearSearch={() => setQuery('')} onDetails={openDetails} onCreate={openCreate}
-        preferences={pipelinePreferences} onPreferencesChange={setPipelinePreferences} boardPosition={pipelineBoardPosition} /> : <>
+        matches={matches} query={query} clearSearch={() => search('')} onDetails={openDetails} onCreate={openCreate}
+        preferences={pipelinePreferences} onPreferencesChange={next => {
+          if (next.scope !== pipelinePreferences.scope || next.travelType !== pipelinePreferences.travelType) studyEvent('pipeline_filter_used')
+          setPipelinePreferences(next)
+        }} boardPosition={pipelineBoardPosition} /> : <>
         <MetricCards items={metrics.map((metric, index) => ({ ...metric, value: dashboardValues[index], note: dashboardNotes[index] }))} />
         <Panel id="attention" title="Requests & Proposals" icon="dashboard-frame-warning"
           destination={`#deal-details/${northstarDemo.id}`} actionLabel="Open Northstar Consulting deal details">
@@ -380,12 +420,13 @@ export function Dashboard() {
       </>}
     </main>}
     <DealPanel dialog={details} deal={selectedDeal && (allDeals.find(deal => deal.id === selectedDeal.id) ?? withProgress(selectedDeal))} onMove={moveDeal} onDismiss={restoreDetailFocus} onOpenFullDetails={openFullDetails}
-      onCreateProposal={deal => { details.current?.close(); window.location.hash = `create-proposal/${encodeURIComponent(deal.id)}` }} />
+      onCreateProposal={deal => { studyEvent('create_proposal_clicked', dealKind(deal)); details.current?.close(); window.location.hash = `create-proposal/${encodeURIComponent(deal.id)}` }} />
     <dialog ref={placeholder} className="surface modal" aria-labelledby="unavailable-title">
       <h2 id="unavailable-title">{unavailable}</h2>
       <p className="mb-4">This screen isn’t part of this prototype.</p>
       <form method="dialog"><PrimaryButton type="submit">Back</PrimaryButton></form>
     </dialog>
+    {studyConsentAvailable && <StudyConsent onAccept={() => setConsentVersion(value => value + 1)} />}
     <NewOpportunityDrawer dialog={create} onCreate={addOpportunity} travelTypes={travelTypes} />
   </div>
 }

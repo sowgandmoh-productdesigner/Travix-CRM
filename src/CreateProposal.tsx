@@ -1,3 +1,4 @@
+import { studyEvent } from './study'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CrmFeedback, Header, Icon, PrimaryButton } from './components'
 import { DatePicker } from './DatePicker'
@@ -255,12 +256,13 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
   </div>
 }
 
-export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange, onSend, query, onSearch, onCreate }: {
+export function CreateProposal({ deal, draft: stored, sent, route, studyDeal, onDraftChange, onSend, query, onSearch, onCreate }: {
   deal?: Deal
   draft?: ProposalDraft
   sent?: SentProposal
   route: URLSearchParams
-  onDraftChange: (value: Partial<ProposalDraft>) => void
+  studyDeal?: 'created' | 'example'
+  onDraftChange: (value: Partial<ProposalDraft>) => boolean
   onSend: (deal: Deal, draft: ProposalDraft) => boolean
   query: string
   onSearch: (value: string) => void
@@ -314,6 +316,35 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
     return () => window.removeEventListener('popstate', restoreReview)
   }, [draftPath, sending])
 
+  const lastStep = useRef<Step>(undefined)
+  const edits = useRef(new Set<string>())
+  useEffect(() => {
+    if (!visibleDeal || isSentView || requiresQualification || closedDeal || lastStep.current === step) return
+    if (!lastStep.current) studyEvent('proposal_started', studyDeal)
+    lastStep.current = step
+    edits.current.clear()
+    if (step === 'review') studyEvent('proposal_reviewed', studyDeal)
+  }, [closedDeal, isSentView, requiresQualification, step, studyDeal, visibleDeal])
+
+  function saveChanges(changes: Partial<ProposalDraft>) {
+    if (!onDraftChange(changes)) return
+    const event = 'introduction' in changes ? 'proposal_introduction_edited'
+      : 'selected' in changes ? 'travel_services_updated' : step === 'pricing' ? 'pricing_updated' : undefined
+    if (event && !edits.current.has(event)) {
+      edits.current.add(event)
+      studyEvent(event, studyDeal)
+    }
+    if (!edits.current.has('saved')) {
+      edits.current.add('saved')
+      studyEvent('proposal_saved', studyDeal)
+    }
+  }
+
+  function reportValidation() {
+    studyEvent('proposal_validation_error', studyDeal)
+    studyEvent('form_validation_error')
+  }
+
   function go(next: Step) {
     setNotice('')
     window.location.hash = stepPath(next)
@@ -321,10 +352,12 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
 
   function continueStep() {
     if (step === 'details' && !detailsValid) {
+      reportValidation()
       setNotice('Enter a proposal name, proposal type, and validity date of today or later.')
       return
     }
     if (step === 'services' && !servicesValid) {
+      reportValidation()
       setNotice('Select at least one travel service.')
       return
     }
@@ -346,6 +379,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
     confirmation.current?.close()
     if (import.meta.env.MODE === 'test' && sessionStorage.getItem('travix-test-send-fail') === '1') {
       sessionStorage.removeItem('travix-test-send-fail')
+      studyEvent('submission_failed')
       setSendFailed(true)
       sendButton.current?.focus()
       return
@@ -366,7 +400,9 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
       query={query} onSearch={onSearch} onCreate={onCreate} isPipeline />
     {closedDeal ? <p className="surface proposal-card">This opportunity is closed.</p>
       : requiresQualification ? <p className="surface proposal-card">Move this opportunity to Qualified before creating a proposal.</p>
-      : visibleDeal && draft ? <form className="proposal-form" autoComplete="off" noValidate onSubmit={event => {
+      : visibleDeal && draft ? <form className="proposal-form" autoComplete="off" noValidate onBlur={event => {
+      if (event.target.matches('.proposal-amount-sm[aria-invalid="true"]')) reportValidation()
+    }} onSubmit={event => {
       event.preventDefault()
       if (step === 'review' || isSentView) return
       continueStep()
@@ -374,8 +410,8 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
       <ol className="proposal-steps" aria-label="Proposal progress">{steps.map((label, index) => <li key={label} data-complete={index < active} aria-current={index === active ? 'step' : undefined}>
         <span>{index + 1}</span><strong>{label}</strong>
       </li>)}</ol>
-      <ProposalFields key={step} deal={visibleDeal} draft={draft} update={onDraftChange} step={step} total={total} sent={isSentView}
-        edit={step === 'review' && !isSentView ? next => { setEditFromReview(true); go(next) } : undefined} />
+      <ProposalFields key={step} deal={visibleDeal} draft={draft} update={saveChanges} step={step} total={total} sent={isSentView}
+        edit={step === 'review' && !isSentView ? next => { studyEvent('proposal_edit_returned', studyDeal); setEditFromReview(true); go(next) } : undefined} />
       {notice && <p role="alert" className="proposal-notice">{notice}</p>}
       {step === 'review' && sendFailed && <CrmFeedback tone="error" title="Failed to send proposal" onDismiss={() => setSendFailed(false)}>
         Your proposal was not sent. Please try again.
@@ -387,6 +423,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
             setNotice('')
             setSendFailed(false)
             confirmation.current?.showModal()
+            if (confirmation.current?.open) studyEvent('send_proposal_clicked', studyDeal)
             cancelSend.current?.focus()
           }}>Send Proposal</button>
             : <PrimaryButton type="submit" disabled={step === 'pricing' && !pricingValid}>Continue to {editFromReview && available === 3 ? 'Review' : steps[active + 1]}<Icon name="deal-overview-forward" size={24} /></PrimaryButton>}</div>}
