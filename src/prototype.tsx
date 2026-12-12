@@ -83,7 +83,9 @@ export function SalesPipeline({ allDeals, createdDeals, sentProposals, matches, 
     return dealValue(second.value) - dealValue(first.value)
   })
   const stageGroups = stages.map(stage => ({ ...stage, deals: rows.filter(deal => deal.stage === stage.name) }))
-  const overviewGroups = stages.map(stage => ({ ...stage, deals: dataset.filter(deal => deal.stage === stage.name) }))
+  const overviewDeals = scope === proposalScope ? rows : dataset
+  const overviewGroups = scope === proposalScope ? stageGroups
+    : stages.map(stage => ({ ...stage, deals: overviewDeals.filter(deal => deal.stage === stage.name) }))
   const emptyState = networkError ? {
     title: 'Unable to load opportunities', copy: 'Please check your internet connection and try again.', icon: 'network', actionIcon: 'retry', action: 'Try Again', run: onRetry,
   } : !dataset.length ? {
@@ -95,10 +97,10 @@ export function SalesPipeline({ allDeals, createdDeals, sentProposals, matches, 
     action: 'Clear Filters', run: () => onPreferencesChange({ ...preferences, scope: 'All deals', travelType: 'All' }),
   } : undefined
   const pipelineMetrics = [
-    { value: networkError ? '—' : dataset.filter(isOpenDeal).length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
-    { value: networkError ? '—' : currency.format(openPipelineValue(dataset)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
+    { value: networkError ? '—' : overviewDeals.filter(isOpenDeal).length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
+    { value: networkError ? '—' : currency.format(openPipelineValue(overviewDeals)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
     { value: '—', note: 'Avg Sales Cycle', icon: '95a2c', tone: 'purple' },
-    { value: networkError || !dataset.length ? '—' : `${Math.round(dataset.filter(deal => deal.stage === 'Won').length / dataset.length * 100)}%`, note: 'Won share', icon: '3e55e', tone: 'green' },
+    { value: networkError || !overviewDeals.length ? '—' : `${Math.round(overviewDeals.filter(deal => deal.stage === 'Won').length / overviewDeals.length * 100)}%`, note: 'Won share', icon: '3e55e', tone: 'green' },
   ]
   const columns: Column[] = [
     { label: 'Company', width: 25, cell: deal => deal.company },
@@ -123,7 +125,7 @@ export function SalesPipeline({ allDeals, createdDeals, sentProposals, matches, 
             <li className="flex items-center gap-2" key={name}><Icon name={icon} size={10} />{name}<strong>{deals.length}</strong></li>,
           )}
         </ul>
-        <p>{dataset.length} total {dataset.length === 1 ? 'opportunity' : 'opportunities'} · share of deals by stage</p>
+        <p>{overviewDeals.length} {scope === proposalScope ? 'matching' : 'total'} {overviewDeals.length === 1 ? 'opportunity' : 'opportunities'} · share of deals by stage</p>
       </div>
     </section>}
     {!networkError && dataset.length > 0 && <div className="pipeline-controls flex flex-wrap items-center gap-3" aria-label="Pipeline filters">

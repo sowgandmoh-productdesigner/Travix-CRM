@@ -354,6 +354,11 @@ export function Dashboard() {
   return <div className="shell" data-collapsed={sidebarCollapsed} data-view={usesPipelineSidebar ? 'pipeline' : 'dashboard'} data-linked-sidebar={!usesPipelineSidebar || isDealDetails || undefined}>
     <Sidebar collapsed={sidebarCollapsed} toggle={toggleSidebar} current={activeNav}
       proposalLink={`#${proposalPipelinePath}`}
+      onPipeline={() => {
+        if (activeNav !== 'proposals') return
+        setQuery('')
+        setPipelinePreferences(previous => ({ ...previous, scope: 'All deals', travelType: 'All' }))
+      }}
       onUnavailable={openUnavailable} linkedFrame={!usesPipelineSidebar || isDealDetails} />
     {storageError && <p className="proposal-notice" role="alert">{storageError}</p>}
     {isCreateProposal ? <CreateProposal key={detailId} deal={detailDeal ? withProgress(detailDeal) : undefined}
@@ -368,7 +373,10 @@ export function Dashboard() {
       query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={currentDeal} onBack={backToPipeline} sent={!!savedProposal} proposalLink={proposalLink}
       query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal}
       onDismissSend={feedback?.route === destination ? () => setFeedback(undefined) : undefined} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
-      <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline} unavailable={isPipeline && pipelineUnavailable} />
+      <Header query={query} onSearch={setQuery} onCreate={() => openCreate()} isPipeline={isPipeline}
+        pipelineTitle={isProposalPipeline ? 'Proposals' : undefined}
+        subtitle={isProposalPipeline ? 'Proposals filter active. Create proposals for qualified opportunities and review drafts or sent proposals.' : undefined}
+        unavailable={isPipeline && pipelineUnavailable} />
       {isPipeline && feedback?.route === destination && <CrmFeedback overlay tone="success" title={feedback.title} onDismiss={() => setFeedback(undefined)} />}
       {isPipeline ? <SalesPipeline allDeals={allDeals} createdDeals={added.map(withProgress)} sentProposals={records.sent}
         networkError={pipelineUnavailable} onRetry={() => {
