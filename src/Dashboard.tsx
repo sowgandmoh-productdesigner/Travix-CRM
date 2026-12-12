@@ -291,8 +291,8 @@ export function Dashboard() {
     { label: 'Action', width: 11.8, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
-    { label: 'Company', width: isTasks ? 39 : 23.3, wrap: isTasks, cell: company },
-    { label: 'Destination', width: isTasks ? 15 : 20.9, cell: deal => deal.destination },
+    { label: 'Company', width: isTasks ? 34 : 23.3, wrap: isTasks, cell: company },
+    { label: 'Destination', width: isTasks ? 20 : 20.9, cell: deal => deal.destination },
     { label: 'Travel dates', width: isTasks ? 24 : 27.9, wrap: true, cell: deal => deal.travel },
     { label: 'Status', width: isTasks ? 22 : 27.9, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.followUpStatus} /> },
   ]
