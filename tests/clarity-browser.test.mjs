@@ -53,6 +53,21 @@ try {
   assert.equal(loads, 0)
   assert.equal(new URL(page.url()).search, '')
   assert.equal(await page.evaluate(() => sessionStorage.getItem('travix-study-v1-participant')), 'PILOT')
+  const replayStyles = await page.evaluate(async () => {
+    await document.fonts.ready
+    return {
+      externalStylesheets: document.querySelectorAll('link[rel="stylesheet"]').length,
+      embeddedFonts: Array.from(document.querySelectorAll('head style')).some(style =>
+        style.textContent.includes('data:font/woff2;base64,')),
+      dashboardColumns: getComputedStyle(document.querySelector('.shell')).gridTemplateColumns,
+      interLoaded: Array.from(document.fonts).some(font =>
+        font.family.includes('Inter') && font.status === 'loaded'),
+    }
+  })
+  assert.equal(replayStyles.externalStylesheets, 0)
+  assert(replayStyles.embeddedFonts)
+  assert.match(replayStyles.dashboardColumns, /^\d+(\.\d+)?px \d+(\.\d+)?px$/)
+  assert(replayStyles.interLoaded)
   await button('Accept recording').click()
   await page.waitForFunction(() => window.studyCalls?.some(call => call[1] === 'dashboard_viewed'))
   assert.equal(loads, 1)
@@ -168,6 +183,7 @@ try {
     const productionPage = await production.context.newPage()
     await productionPage.goto(origin + '/?tester=PILOT')
     await productionPage.getByRole('heading', { name: 'Sales Dashboard' }).waitFor()
+    assert(await productionPage.locator('link[rel="stylesheet"]').count())
     assert.equal(await productionPage.locator('#root').getAttribute('data-clarity-mask'), null)
     assert.equal(await productionPage.getByRole('button', { name: 'Accept recording' }).count(), 0)
     assert.equal(await productionPage.locator('script[src="' + tag + '"]').count(), 0)
