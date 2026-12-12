@@ -224,6 +224,7 @@ try {
   assert.equal(await page.locator('#dashboard .metric').count(), 0)
   assert.equal(await page.getByRole('heading', { name: 'Requests & Proposals' }).count(), 0)
   assert.equal(await button('New Task').count(), 0)
+  await wait(page.getByRole('heading', { name: 'Opportunities Requiring Attention', exact: true }))
   const taskSearch = page.getByRole('searchbox', { name: 'Search tasks...' })
   assert.equal(await taskSearch.getAttribute('placeholder'), 'Search tasks...')
   await taskSearch.fill('Proposal follow-up')
@@ -239,6 +240,15 @@ try {
     const companies = await page.locator('#tasks td:first-child [data-wrap], #task-overview td:nth-child(2) [data-wrap]').evaluateAll(
       cells => cells.map(cell => cell.scrollWidth <= cell.clientWidth && getComputedStyle(cell).whiteSpace === 'normal'))
     assert.deepEqual(companies, [true, true])
+    const travelDates = page.locator('#tasks td:nth-child(3) .cell-content[data-wrap]')
+    assert.equal(await travelDates.count(), 1)
+    if (width === 1440) {
+      assert.equal(await travelDates.evaluate(cell => {
+        const range = document.createRange()
+        range.selectNodeContents(cell)
+        return range.getClientRects().length
+      }), 1)
+    }
   }
   await page.setViewportSize({ width: 1440, height: 1200 })
   await link('Dashboard').click()

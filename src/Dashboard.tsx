@@ -291,10 +291,10 @@ export function Dashboard() {
     { label: 'Action', width: 11.8, cell: deal => action(deal, 'Review') },
   ]
   const followUps: Column<DashboardDeal>[] = [
-    { label: 'Company', width: isTasks ? 34 : 23.3, wrap: isTasks, cell: company },
+    { label: 'Company', width: isTasks ? 30 : 23.3, wrap: isTasks, cell: company },
     { label: 'Destination', width: isTasks ? 20 : 20.9, cell: deal => deal.destination },
-    { label: 'Travel dates', width: isTasks ? 24 : 27.9, wrap: true, cell: deal => deal.travel },
-    { label: 'Status', width: isTasks ? 22 : 27.9, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.followUpStatus} /> },
+    { label: 'Travel dates', width: isTasks ? 32 : 27.9, wrap: true, cell: deal => deal.travel },
+    { label: 'Status', width: isTasks ? 18 : 27.9, cell: deal => <Badge label={progressByDeal[deal.id] ? 'Pending' : deal.followUpStatus} /> },
   ]
   const taskOverview: Column<DashboardDeal>[] = [
     { label: 'Task Name', width: isTasks ? 24 : 25, cell: deal => deal.task },
@@ -415,7 +415,7 @@ export function Dashboard() {
           <Panel id="tasks" title="Today’s Tasks & Upcoming Follow-ups" icon="dashboard-frame-warning" hideDecorativeChevron={isTasks}>
             <DealTable label="Upcoming follow-ups" columns={followUps} rows={followUpRows} minWidth={428} />
           </Panel>
-          <Panel id="task-overview" title="Opportunities Requesting attention" icon="dashboard-frame-calendar" hideDecorativeChevron={isTasks}>
+          <Panel id="task-overview" title={isTasks ? 'Opportunities Requiring Attention' : 'Opportunities Requesting attention'} icon="dashboard-frame-calendar" hideDecorativeChevron={isTasks}>
             <DealTable label="Tasks by deal" columns={taskOverview} rows={taskRows} minWidth={560} />
           </Panel>
         </div>
