@@ -179,7 +179,6 @@ summary::-webkit-details-marker { display: none; }
 .shell[data-linked-sidebar] .sidebar[data-collapsed=true] .sidebar-toggle img { transform: none; }
 .shell[data-linked-sidebar] .sidebar-toggle:hover { background: var(--color-surface-subtle); }
 .shell[data-linked-sidebar] .sidebar-toggle:active { background: var(--color-border); border-color: var(--color-ink-secondary); }
-.shell[data-linked-sidebar] .sidebar[data-collapsed=true] .nav-item[aria-current]:not(:hover) { color: var(--color-ink); background: transparent; }
 @media (min-width: 761px) {
   .shell[data-linked-sidebar][data-collapsed=true] { grid-template-columns: 80px minmax(0, 1fr); }
   .shell[data-linked-sidebar] .sidebar[data-collapsed=true] { height: min(1024px, 100dvh); }

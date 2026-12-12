@@ -7,7 +7,9 @@ import { dealValue, formatCrmDate, getDealDueDate, isOpenDeal, openPipelineValue
 const wholeCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 })
 const decimalCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' })
 const currency = { format: (value: number) => (Number.isInteger(value) ? wholeCurrency : decimalCurrency).format(value) }
-const dealScopes = ['All deals', 'My deals', 'High priority']
+export const proposalScope = 'Proposals'
+export const proposalPipelinePath = 'sales-pipeline?scope=proposals'
+const dealScopes = ['All deals', 'My deals', 'High priority', proposalScope]
 const pipelineViews = [['Board', 'pipeline-board'], ['List', '23faa']] as const
 
 export type PipelinePreferences = { view: 'Board' | 'List'; scope: string; travelType: string; sort: string }
@@ -43,9 +45,10 @@ function PipelineDealCard({ deal, onDetails }: { deal: Deal; onDetails: (deal: D
   </button>
 }
 
-export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSearch, onDetails, onCreate, preferences, onPreferencesChange, boardPosition, networkError, onRetry }: {
+export function SalesPipeline({ allDeals, createdDeals, sentProposals, matches, query, clearSearch, onDetails, onCreate, preferences, onPreferencesChange, boardPosition, networkError, onRetry }: {
   allDeals: Deal[]
   createdDeals: Deal[]
+  sentProposals: Readonly<Record<string, unknown>>
   networkError: boolean
   onRetry: () => void
   matches: (deal: Deal) => boolean
@@ -65,13 +68,24 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
     if (view === 'Board') board.current?.scrollTo({ left: boardPosition.current })
   }, [view, boardPosition])
   const travelTypes = [...new Set(dataset.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()
+  const creationOrder = new Map(createdDeals.map((deal, index) => [deal.id, index]))
   const rows = dataset.filter(deal =>
     matches(deal) &&
     matchesPipelineScope(deal, scope) &&
+    (scope !== proposalScope || Object.hasOwn(sentProposals, deal.id) || ['Qualified', 'Proposal', 'Negotiation'].includes(deal.stage)) &&
     matchesPipelineTravelType(deal, travelType)
-  ).sort((first, second) => sort === 'Company' ? first.company.localeCompare(second.company) : dealValue(second.value) - dealValue(first.value))
+  ).sort((first, second) => {
+    if (sort === 'Company') return first.company.localeCompare(second.company)
+    if (sort === 'Newest first') {
+      const newestFirst = (creationOrder.get(second.id) ?? -1) - (creationOrder.get(first.id) ?? -1)
+      if (newestFirst) return newestFirst
+    }
+    return dealValue(second.value) - dealValue(first.value)
+  })
   const stageGroups = stages.map(stage => ({ ...stage, deals: rows.filter(deal => deal.stage === stage.name) }))
-  const overviewGroups = stages.map(stage => ({ ...stage, deals: dataset.filter(deal => deal.stage === stage.name) }))
+  const overviewDeals = scope === proposalScope ? rows : dataset
+  const overviewGroups = scope === proposalScope ? stageGroups
+    : stages.map(stage => ({ ...stage, deals: overviewDeals.filter(deal => deal.stage === stage.name) }))
   const emptyState = networkError ? {
     title: 'Unable to load opportunities', copy: 'Please check your internet connection and try again.', icon: 'network', actionIcon: 'retry', action: 'Try Again', run: onRetry,
   } : !dataset.length ? {
@@ -83,10 +97,10 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
     action: 'Clear Filters', run: () => onPreferencesChange({ ...preferences, scope: 'All deals', travelType: 'All' }),
   } : undefined
   const pipelineMetrics = [
-    { value: networkError ? '—' : dataset.filter(isOpenDeal).length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
-    { value: networkError ? '—' : currency.format(openPipelineValue(dataset)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
+    { value: networkError ? '—' : overviewDeals.filter(isOpenDeal).length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
+    { value: networkError ? '—' : currency.format(openPipelineValue(overviewDeals)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
     { value: '—', note: 'Avg Sales Cycle', icon: '95a2c', tone: 'purple' },
-    { value: networkError || !dataset.length ? '—' : `${Math.round(dataset.filter(deal => deal.stage === 'Won').length / dataset.length * 100)}%`, note: 'Won share', icon: '3e55e', tone: 'green' },
+    { value: networkError || !overviewDeals.length ? '—' : `${Math.round(overviewDeals.filter(deal => deal.stage === 'Won').length / overviewDeals.length * 100)}%`, note: 'Won share', icon: '3e55e', tone: 'green' },
   ]
   const columns: Column[] = [
     { label: 'Company', width: 25, cell: deal => deal.company },
@@ -111,7 +125,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
             <li className="flex items-center gap-2" key={name}><Icon name={icon} size={10} />{name}<strong>{deals.length}</strong></li>,
           )}
         </ul>
-        <p>{dataset.length} total {dataset.length === 1 ? 'opportunity' : 'opportunities'} · share of deals by stage</p>
+        <p>{overviewDeals.length} {scope === proposalScope ? 'matching' : 'total'} {overviewDeals.length === 1 ? 'opportunity' : 'opportunities'} · share of deals by stage</p>
       </div>
     </section>}
     {!networkError && dataset.length > 0 && <div className="pipeline-controls flex flex-wrap items-center gap-3" aria-label="Pipeline filters">
@@ -122,7 +136,7 @@ export function SalesPipeline({ allDeals, createdDeals, matches, query, clearSea
       </div>
       <div className="pipeline-selects flex flex-wrap gap-3">
         <Dropdown variant="filter" className="pipeline-travel-type" label="Travel type" value={travelType} options={['All', ...travelTypes]} onChange={value => onPreferencesChange({ ...preferences, travelType: value })} />
-        <Dropdown variant="filter" className="pipeline-sort" label="Sort" value={sort} options={['Deal value', 'Company']} onChange={value => onPreferencesChange({ ...preferences, sort: value })} leadingControl={
+        <Dropdown variant="filter" className="pipeline-sort" label="Sort" value={sort} options={['Newest first', 'Deal value', 'Company']} onChange={value => onPreferencesChange({ ...preferences, sort: value })} leadingControl={
           <Disclosure className="pipeline-scope" label={scope === 'All deals' ? 'Filter deals' : `Filter deals, ${scope} selected`} summary={<span className="pipeline-scope-icon" data-filtered={scope !== 'All deals'}><Icon name="pipeline-filter" size={20} /></span>}>
             <div className="pipeline-scope-menu surface" role="group" aria-label="Deal scope">
               {dealScopes.map(label => <button key={label} type="button" aria-pressed={scope === label} onClick={event => {
