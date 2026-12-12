@@ -165,7 +165,7 @@ export function Dashboard() {
   const followUpRows = taskRows.filter(deal => deal.nextStepDue
     ? deal.nextStepDue >= today
     : dashboardExamples.has(deal.id) && !progressByDeal[deal.id])
-  const travelTypes = [...new Set(boardDeals.flatMap(deal => deal.travelType ? [deal.travelType] : []))].sort()
+  const travelTypes = [...new Set(['Corporate Retreat', ...boardDeals.flatMap(deal => deal.travelType ? [deal.travelType] : [])])].sort()
 
   function saveDeal(deal: Deal, changes: Partial<Deal>) {
     const updated = { ...deal, ...changes }
@@ -259,6 +259,7 @@ export function Dashboard() {
 
   function openCreate() {
     create.current?.showModal()
+    create.current?.querySelector<HTMLInputElement>('input[name="opportunity"]')?.focus({ preventScroll: true })
   }
 
   function openUnavailable(label: string) {

@@ -4,17 +4,20 @@ import { DatePicker } from './DatePicker'
 import { Dropdown } from './Dropdown'
 import { containConfirmationTab } from './dialog-focus'
 import { isCalendarDate, priceMinor } from './crm-prototype-store'
-import { formatCrmDate } from './prototype-data'
+import { boardDeals, formatCrmDate } from './prototype-data'
 import type { Deal } from './data'
 
 const fields = [
-  ['company', 'Company name', 'Enter company name'],
   ['opportunity', 'Opportunity name', 'Enter opportunity name'],
+  ['company', 'Company name', 'Enter company name'],
   ['destination', 'Destination', 'Enter destination'],
   ['travelType', 'Travel Type', 'Select travel type'],
   ['travelers', 'Number of travelers', 'Enter number of travelers'],
   ['budget', 'Estimated budget', 'Enter estimated Budget'],
 ] as const
+
+const destinationCities = [...new Set(boardDeals.flatMap(deal => deal.destination ? [deal.destination] : []))]
+  .sort((first, second) => first.localeCompare(second))
 
 export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
   dialog: RefObject<HTMLDialogElement | null>
@@ -28,6 +31,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
   const [departure, setDeparture] = useState('')
   const [arrival, setArrival] = useState('')
   const [travelType, setTravelType] = useState('')
+  const [destination, setDestination] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   function openDiscardConfirmation() {
@@ -66,6 +70,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
     setDeparture('')
     setArrival('')
     setTravelType('')
+    setDestination('')
     setErrors({})
   }
 
@@ -138,13 +143,18 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
           {fields.map(([name, label, placeholder]) => {
             const errorId = errors[name] ? `opportunity-${name}-error` : undefined
             return <div className="opportunity-field" key={name} data-opportunity-field={name}>
-              {name === 'travelType' ? <>
+              {name === 'destination' ? <>
+                <span>{label} *</span>
+                <Dropdown variant="text-field" label={label} value={destination} options={destinationCities}
+                  onChange={setDestination} searchName={name} placeholder="Search for a city"
+                  required errorId={errorId} />
+              </> : name === 'travelType' ? <>
                 <span>{label} *</span>
                 <Dropdown variant="text-field" label={label} value={travelType} options={travelTypes}
                   onChange={setTravelType} placeholder={placeholder} required errorId={errorId} showTrailingIcon={false} />
                 <input type="hidden" name={name} value={travelType} />
               </> : <label>{label}{name !== 'budget' && ' *'}
-                <input name={name} placeholder={placeholder} required={name !== 'budget'} autoComplete="off" autoFocus={name === 'company'}
+                <input name={name} placeholder={placeholder} required={name !== 'budget'} autoComplete="off" autoFocus={name === 'opportunity'}
                   inputMode={name === 'travelers' ? 'numeric' : name === 'budget' ? 'decimal' : undefined}
                   aria-invalid={errorId ? true : undefined} aria-describedby={errorId} />
               </label>}
