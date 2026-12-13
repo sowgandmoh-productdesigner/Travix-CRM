@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Badge, CrmFeedback, DealTable, Header, MetricCards, Panel, PipelineChart, PrimaryButton, Sidebar, type Column } from './components'
 import { deals, metrics, type DashboardDeal, type Deal } from './data'
 import { DealPanel, matchesPipelineScope, matchesPipelineTravelType, proposalPipelinePath, proposalScope, SalesPipeline, type PipelinePreferences } from './prototype'
-import { boardDeals, demoAwaitingResponse, formatCrmDate, isOpenDeal, northstarDemo, openPipelineValue, priorDemoDeals, stageNextSteps, type PipelineStage } from './prototype-data'
+import { boardDeals, demoAwaitingResponse, formatCrmDate, formatDealTotals, formatDealValue, isOpenDeal, northstarDemo, openPipelineValue, priorDemoDeals, stageNextSteps, type PipelineStage } from './prototype-data'
 import { DealDetailsOverview } from './DealDetailsOverview'
 import { CreateProposal, defaultDraft } from './CreateProposal'
 import { NewOpportunityDrawer } from './NewOpportunityDrawer'
@@ -162,7 +162,9 @@ export function Dashboard() {
   function withProgress(deal: Deal): Deal {
     const base = records.edited?.[deal.id] ?? deal
     if (deal.id === northstarDemo.id && useNorthstarDemo && !records.edited?.[deal.id]) return northstarDemo
-    return { ...base, ...progressByDeal[deal.id] }
+    const sent = records.sent[deal.id]
+    return { ...base, ...progressByDeal[deal.id],
+      sentValue: sent ? { totalMinor: sent.totalMinor, currency: sent.draft.currency } : undefined }
   }
   const allDeals = [...boardDeals, ...added].map(withProgress)
   const dashboardExamples = new Set(deals.map(deal => deal.id))
@@ -182,6 +184,7 @@ export function Dashboard() {
 
   function saveDeal(deal: Deal, changes: Partial<Deal>) {
     const updated = { ...deal, ...changes }
+    delete updated.sentValue
     return commit(previous => {
       const draft = previous.drafts[deal.id]
       const oldName = defaultDraft(deal).name
@@ -199,16 +202,17 @@ export function Dashboard() {
   const pipelineValue = openPipelineValue(allDeals)
   const priorValue = openPipelineValue(priorDemoDeals)
   const monthly = (difference: number) => `${difference >= 0 ? '+' : ''}${difference} this month`
-  const growth = Math.round((pipelineValue - priorValue) / priorValue * 100)
+  const priorCad = priorValue.get('CAD') ?? 0
+  const growth = priorCad ? Math.round(((pipelineValue.get('CAD') ?? 0) - priorCad) / priorCad * 100) : undefined
+  const growthLabel = growth === undefined ? 'Prior-period value unavailable'
+    : `${[...pipelineValue.keys()].some(currency => currency !== 'CAD') ? 'CAD ' : ''}${growth >= 0 ? '+' : ''}${growth}% vs last month`
   const dashboardNotes = [monthly(open - priorDemoDeals.filter(isOpenDeal).length), metrics[1].note,
-    `${growth >= 0 ? '+' : ''}${growth}% vs last month`, monthly(won - countWon(priorDemoDeals))]
+    growthLabel, monthly(won - countWon(priorDemoDeals))]
   const dashboardValues = [
     open,
     allDeals.filter(deal => (deal.stage === 'Proposal' || deal.stage === 'Negotiation') &&
       (records.sent[deal.id] || demoAwaitingResponse.has(deal.id) || (useNorthstarDemo && deal.id === northstarDemo.id))).length,
-    new Intl.NumberFormat('en-CA', {
-      style: 'currency', currency: 'CAD', minimumFractionDigits: Number.isInteger(pipelineValue) ? 0 : 2,
-    }).format(pipelineValue),
+    formatDealTotals(pipelineValue),
     won,
   ]
 
@@ -322,7 +326,7 @@ export function Dashboard() {
   const dealOverview: Column<Deal>[] = [
     { label: 'Company', width: 19.1, cell: company },
     { label: 'Opportunity', width: 19.1, cell: deal => deal.opportunity },
-    { label: 'Deal value', width: 10.2, wrap: true, cell: deal => deal.value },
+    { label: 'Deal value', width: 10.2, wrap: true, cell: formatDealValue },
     { label: 'Travellers', width: 11.5, cell: deal => deal.travellers },
     { label: 'Priority', width: 10.2, cell: deal => <Badge label={deal.priority} /> },
     { label: 'Due date', width: 14.7, wrap: true, cell: deal => deal.expectedCloseDate
