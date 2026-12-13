@@ -800,7 +800,7 @@ try {
   await newRow.getByRole('button', { name: 'View Details', exact: true }).click()
   await button('Create Proposal').click()
   await wait(vancouver)
-  assert.match(await vancouver.getAttribute('src'), /proposal-vancouver\.png$/)
+  assert.match(await vancouver.getAttribute('src'), /\/destinations\/vancouver\.webp$/)
   await page.goto(origin + '/?crm-test=pipeline-empty#sales-pipeline')
   await shot('24-empty-pipeline', page.getByText('No opportunities yet'))
   await page.goto(origin + '/?crm-test=pipeline-fail#sales-pipeline')
@@ -892,6 +892,54 @@ try {
   await retreat.click()
   await button('Create Proposal').click()
   assert.match(await page.getByRole('region', { name: 'Travel Details' }).innerText(), /Cancún[\s\S]*Corporate Retreat/)
+  const cancunImage = page.getByRole('img', { name: 'White-sand coast of Cancún', exact: true })
+  await wait(cancunImage)
+  assert.match(await cancunImage.getAttribute('src'), /\/destinations\/cancun\.webp$/)
+  await link('Back to Deal Details').click()
+  await button('Edit travel details').click()
+  await dialog().getByLabel('Destination').fill('London, UK')
+  await button('Save Changes').click()
+  await dialog().waitFor({ state: 'hidden' })
+  await link('Create Proposal').click()
+  const londonImage = page.getByRole('img', { name: 'Westminster Bridge and Big Ben in London', exact: true })
+  await wait(londonImage)
+  assert.match(await londonImage.getAttribute('src'), /\/destinations\/london\.webp$/)
+  await page.route('**/destinations/london.webp', route => route.fulfill({ contentType: 'image/webp', body: 'Invalid WebP for the fallback test' }))
+  await page.reload()
+  const fallbackImage = page.getByRole('img', { name: 'Coastal waterfront and ferry', exact: true })
+  await wait(fallbackImage)
+  assert.match(await fallbackImage.getAttribute('src'), /\/destinations\/fallback\.webp$/)
+  await fallbackImage.evaluate(image => image.decode())
+  await page.setViewportSize({ width: 390, height: 730 })
+  assert(await fallbackImage.evaluate(image => {
+    const rect = image.getBoundingClientRect()
+    return rect.left >= 0 && rect.right <= innerWidth && getComputedStyle(image).objectFit === 'cover'
+  }))
+  await page.getByRole('region', { name: 'Proposal Summary' }).screenshot({ path: join(output, 'proposal-destination-fallback-mobile.png'), animations: 'disabled' })
+  checks.push('destination-change-and-image-fallback')
+  await page.unroute('**/destinations/london.webp')
+  const supportedCities = await page.evaluate(async () => {
+    const { boardDeals } = await import('/src/prototype-data.ts')
+    return [...new Set(boardDeals.map(deal => deal.destination).filter(Boolean))].sort()
+  })
+  await page.evaluate(cities => {
+    const key = 'travix-crm-prototype'
+    const records = JSON.parse(localStorage.getItem(key))
+    records.added.push(...cities.map((destination, index) => ({
+      id: `image-test-${index}`, stage: 'Qualified', company: 'Destination image test',
+      opportunity: `Travel to ${destination}`, destination,
+    })))
+    localStorage.setItem(key, JSON.stringify(records))
+  }, supportedCities)
+  await page.reload()
+  for (const [index, destination] of supportedCities.entries()) {
+    const filename = destination.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, '-')
+    await page.goto(`${origin}/#create-proposal/image-test-${index}`)
+    const image = page.getByRole('region', { name: 'Proposal Summary' }).locator(`img[src="/destinations/${filename}.webp"]`)
+    await wait(image)
+    await image.evaluate(element => element.decode())
+  }
+  checks.push(`destination-images-${supportedCities.length}-supported-cities`)
   await writeFile(join(output, 'results.json'), JSON.stringify({ checks, responsive, renderedAssets: [...renderedAssets.values()], errors, warnings }, null, 2))
   assert.deepEqual(errors, [])
   assert.deepEqual(warnings, [])
