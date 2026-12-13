@@ -2,11 +2,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent, type Ref, type RefO
 import { DealTable, Disclosure, Icon, MetricCards, PrimaryButton, type Column } from './components'
 import { Dropdown } from './Dropdown'
 import type { Deal, DealActivity } from './data'
-import { dealValue, formatCrmDate, getDealDueDate, isOpenDeal, openPipelineValue, owners, stages, type PipelineStage } from './prototype-data'
-
-const wholeCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 })
-const decimalCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' })
-const currency = { format: (value: number) => (Number.isInteger(value) ? wholeCurrency : decimalCurrency).format(value) }
+import { dealValueCurrency, dealValueMinor, dealValuesByCurrency, formatCrmDate, formatDealAmount, formatDealTotals, formatDealValue, getDealDueDate, isOpenDeal, openPipelineValue, owners, stages, type PipelineStage } from './prototype-data'
 export const proposalScope = 'Proposals'
 export const proposalPipelinePath = 'sales-pipeline?scope=proposals'
 const dealScopes = ['All deals', 'My deals', 'High priority', proposalScope]
@@ -31,7 +27,7 @@ function PipelineDealCard({ deal, onDetails }: { deal: Deal; onDetails: (deal: D
     </span>
     <strong className="pipeline-deal-name">{deal.company}</strong>
     <span className="flex items-center justify-between gap-1">
-      <strong>{deal.value ?? 'Unavailable'}</strong>
+      <strong>{formatDealValue(deal) ?? 'Unavailable'}</strong>
       {deal.travellers !== undefined && <span className="flex items-center gap-1" aria-label={`${deal.travellers} travellers`}><Icon name="pipeline-travellers" size={20} />{deal.travellers}</span>}
     </span>
     {deal.destination && <span className="pipeline-destination flex items-start gap-1">
@@ -80,7 +76,7 @@ export function SalesPipeline({ allDeals, createdDeals, sentProposals, matches, 
       const newestFirst = (creationOrder.get(second.id) ?? -1) - (creationOrder.get(first.id) ?? -1)
       if (newestFirst) return newestFirst
     }
-    return dealValue(second.value) - dealValue(first.value)
+    return dealValueCurrency(first).localeCompare(dealValueCurrency(second)) || dealValueMinor(second) - dealValueMinor(first)
   })
   const stageGroups = stages.map(stage => ({ ...stage, deals: rows.filter(deal => deal.stage === stage.name) }))
   const overviewDeals = scope === proposalScope ? rows : dataset
@@ -98,7 +94,7 @@ export function SalesPipeline({ allDeals, createdDeals, sentProposals, matches, 
   } : undefined
   const pipelineMetrics = [
     { value: networkError ? '—' : overviewDeals.filter(isOpenDeal).length, note: 'Open Opportunities', icon: '7f05c', tone: 'blue' },
-    { value: networkError ? '—' : currency.format(openPipelineValue(overviewDeals)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
+    { value: networkError ? '—' : formatDealTotals(openPipelineValue(overviewDeals)), note: 'Total Pipeline Value', icon: '1aeac', tone: 'yellow' },
     { value: '—', note: 'Avg Sales Cycle', icon: '95a2c', tone: 'purple' },
     { value: networkError || !overviewDeals.length ? '—' : `${Math.round(overviewDeals.filter(deal => deal.stage === 'Won').length / overviewDeals.length * 100)}%`, note: 'Won share', icon: '3e55e', tone: 'green' },
   ]
@@ -106,7 +102,7 @@ export function SalesPipeline({ allDeals, createdDeals, sentProposals, matches, 
     { label: 'Company', width: 25, cell: deal => deal.company },
     { label: 'Opportunity', width: 30, cell: deal => deal.opportunity },
     { label: 'Stage', width: 15, cell: deal => deal.stage },
-    { label: 'Deal value', width: 12, cell: deal => deal.value ?? 'Unavailable' },
+    { label: 'Deal value', width: 12, cell: deal => formatDealValue(deal) ?? 'Unavailable' },
     { label: 'Action', width: 18, cell: deal => <button type="button" className="details-link" data-deal-id={deal.id} onClick={() => onDetails(deal)}>View Details</button> },
   ]
 
@@ -168,7 +164,7 @@ export function SalesPipeline({ allDeals, createdDeals, sentProposals, matches, 
                   <Icon name={icon} size={10} /><h2>{name}</h2><span>{deals.length}</span>
                   <button className="stage-add ml-auto grid place-items-center" type="button" aria-label={`New opportunity in ${name}`} onClick={() => onCreate(name)}><Icon name="pipeline-add" size={20} /></button>
                 </div>
-                <div className="flex flex-wrap justify-between gap-1"><strong>{currency.format(deals.reduce((sum, deal) => sum + dealValue(deal.value), 0))}</strong><span>{probability}% win prob.</span></div>
+                <div className="flex flex-wrap justify-between gap-1"><strong>{formatDealTotals(dealValuesByCurrency(deals))}</strong><span>{probability}% win prob.</span></div>
               </header>
               {deals.map(deal => <PipelineDealCard key={deal.id} deal={deal} onDetails={onDetails} />)}
             </section>,
@@ -219,8 +215,10 @@ export function DealPanel({ dialog, deal, onMove, onDismiss, onOpenFullDetails, 
   const nextStepDetails = [dueLabel, ownerName].filter(Boolean).join(' · ')
   const activity = deal?.activity ?? []
   const fields: [string, ReactNode][] = [
-    ['Deal value', deal?.value],
-    ['Weighted value', stage && deal?.value ? currency.format(dealValue(deal.value) * stage.probability / 100) : undefined],
+    ['Deal value', deal && formatDealValue(deal)],
+    ['Weighted value', stage && deal && (deal.value || deal.sentValue)
+      ? formatDealAmount(Math.round(dealValueMinor(deal) * stage.probability / 100), dealValueCurrency(deal), !!deal.sentValue)
+      : undefined],
     ['Travelers', deal?.travellers === undefined ? undefined : `${deal.travellers} people`],
     ['Travel type', deal?.travelType],
     ['Destination', deal?.destination],

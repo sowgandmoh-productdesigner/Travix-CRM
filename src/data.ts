@@ -15,6 +15,7 @@ export type Deal = {
   task?: string
   nextStepDue?: string | null
   value?: string
+  sentValue?: { totalMinor: number; currency: string }
   travellers?: number
   owner?: string
   timing?: string

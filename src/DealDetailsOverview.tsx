@@ -2,7 +2,7 @@ import { useRef, useState, type MouseEventHandler, type ReactNode } from 'react'
 import { CrmFeedback, Header, Icon } from './components'
 import { EditDealDrawer, type DealEditSection } from './EditDealDrawer'
 import type { Deal, DealTask } from './data'
-import { formatCrmDate, getDealDueDate, owners, stages } from './prototype-data'
+import { formatCrmDate, formatDealValue, getDealDueDate, owners, stages } from './prototype-data'
 
 const tabs = ['Overview', 'Travel Requirements', 'Communication', 'Proposals', 'Activities', 'Documents']
 const unavailable = 'Unavailable'
@@ -36,7 +36,7 @@ function OverviewCard({ id, title, icon, action, children }: {
 function OverviewContent({ deal, sent, openEdit }: { deal: Deal; sent: boolean; openEdit: (section: DealEditSection, trigger: HTMLButtonElement) => void }) {
   const owner = deal.owner && (owners[deal.owner] ?? deal.owner)
   const due = getDealDueDate(deal)
-  const summary = [['Deal Value', deal.value], ['Travelers', deal.travellers], ['Travel Dates', deal.travel], ['Destination', deal.destination]]
+  const summary = [['Deal Value', formatDealValue(deal)], ['Travelers', deal.travellers], ['Travel Dates', deal.travel], ['Destination', deal.destination]]
   const facts = [
     ['Opportunity Name', deal.opportunity], ['Account', deal.company], ['Deal Owner', owner],
     ['Priority', deal.priority ? <span className="badge" data-tone={deal.priority === 'High' ? 'danger' : deal.priority === 'Medium' ? 'warning' : 'success'}>{deal.priority}</span> : undefined],
@@ -127,10 +127,11 @@ function OverviewContent({ deal, sent, openEdit }: { deal: Deal; sent: boolean; 
   </>
 }
 
-export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent, proposalLink, travelTypes, onSave, onDismissSend }: {
+export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent, proposalLink, travelTypes, onSave, onDismissSend, onViewProposal }: {
   deal?: Deal; query: string; onSearch: (query: string) => void; onCreate: () => void; onBack: MouseEventHandler<HTMLAnchorElement>
   sent: boolean
   proposalLink?: string
+  onViewProposal: MouseEventHandler<HTMLAnchorElement>
   travelTypes: string[]
   onSave: (deal: Deal, changes: Partial<Deal>) => boolean
   onDismissSend?: () => void
@@ -162,7 +163,7 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, s
       <a href="#sales-pipeline" onClick={onBack}><OverviewIcon name="back" />Back to Pipeline</a>
       {deal && <div>
         <button type="button" aria-disabled="true">Log Activity</button>
-        {proposalLink && <a className="primary" href={proposalLink}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
+        {proposalLink && <a className="primary" href={proposalLink} onClick={sent ? onViewProposal : undefined}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
       </div>}
     </footer>
   </main>

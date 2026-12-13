@@ -16,10 +16,40 @@ export function isOpenDeal(deal: Deal) {
   return stages.some(({ name }) => name !== 'Won' && name === deal.stage)
 }
 
-export const dealValue = (value?: string) => Number(value?.replace(/[^\d.]/g, '')) || 0
+export const dealValueCurrency = (deal: Deal) => deal.sentValue?.currency ?? 'CAD'
+
+export function dealValueMinor(deal: Deal) {
+  return deal.sentValue?.totalMinor ?? Math.round((Number(deal.value?.replace(/[^\d.]/g, '')) || 0) * 100)
+}
+
+export function formatDealAmount(totalMinor: number, currency: string, showCode = currency !== 'CAD') {
+  return new Intl.NumberFormat('en-CA', {
+    style: 'currency', currency, currencyDisplay: showCode ? 'code' : 'narrowSymbol',
+    minimumFractionDigits: totalMinor % 100 === 0 ? 0 : 2,
+  }).format(totalMinor / 100)
+}
+
+export function formatDealValue(deal: Deal) {
+  return deal.sentValue ? formatDealAmount(dealValueMinor(deal), dealValueCurrency(deal), true) : deal.value
+}
+
+export function dealValuesByCurrency(deals: readonly Deal[]) {
+  const totals = new Map<string, number>()
+  for (const deal of deals) {
+    const currency = dealValueCurrency(deal)
+    totals.set(currency, (totals.get(currency) ?? 0) + dealValueMinor(deal))
+  }
+  return totals
+}
+
+export function formatDealTotals(totals: ReadonlyMap<string, number>) {
+  if (!totals.size) return formatDealAmount(0, 'CAD')
+  return [...totals.keys()].sort().map(currency =>
+    formatDealAmount(totals.get(currency) ?? 0, currency, totals.size > 1 || currency !== 'CAD')).join(' / ')
+}
 
 export function openPipelineValue(deals: readonly Deal[]) {
-  return deals.filter(isOpenDeal).reduce((sum, deal) => sum + dealValue(deal.value), 0)
+  return dealValuesByCurrency(deals.filter(isOpenDeal))
 }
 
 export const stageNextSteps: Record<PipelineStage, string> = {
