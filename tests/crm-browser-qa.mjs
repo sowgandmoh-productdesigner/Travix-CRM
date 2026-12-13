@@ -587,7 +587,15 @@ try {
   assert.deepEqual(await flightPrice.evaluate(element => [element.offsetWidth, element.offsetHeight]), [250, 32])
   await value(flightPrice, '-1')
   await shot('15-pricing-validation', page.getByText('Please enter a valid value.'))
-  assert.equal(await button('Continue to Review').isEnabled(), false)
+  const continueToReview = button('Continue to Review')
+  assert.equal(await continueToReview.isEnabled(), false)
+  await continueToReview.hover()
+  assert.deepEqual(await continueToReview.evaluate(el => {
+    const style = getComputedStyle(el)
+    return [style.backgroundColor, style.color, style.borderWidth, style.borderRadius, style.opacity]
+  }), ['rgb(219, 234, 254)', 'rgb(255, 255, 255)', '0px', '8px', '1'])
+  assert.equal(await continueToReview.locator('img').getAttribute('src'), '/figma/deal-overview-forward.svg')
+  await page.screenshot({ path: join(output, 'pricing-disabled-primary.png'), animations: 'disabled' })
   await value(flightPrice, '350.25')
   const currency = page.getByRole('combobox', { name: 'Currency', exact: true })
   await chooseOption(currency, 'USD – US Dollar')
