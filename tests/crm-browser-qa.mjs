@@ -23,6 +23,28 @@ const button = name => page.getByRole('button', { name, exact: true })
 const link = name => page.getByRole('link', { name, exact: true })
 const dialog = () => page.locator('dialog[open]').last()
 const wait = locator => locator.waitFor({ state: 'visible', timeout: 5000 })
+async function verifyDealStages(currentStage) {
+  const list = page.getByRole('list', { name: 'Sales stages' })
+  await wait(list)
+  const stages = ['New Inquiry', 'Qualified', 'Proposal', 'Negotiation', 'Won']
+  const currentIndex = stages.indexOf(currentStage)
+  const indicators = await list.getByRole('listitem').evaluateAll(items => items.map((item, index) => ({
+    status: item.dataset.stageStatus,
+    current: item.getAttribute('aria-current'),
+    icon: item.querySelector('img').getAttribute('src').split('/').at(-1),
+    connector: index < items.length - 1 ? getComputedStyle(item, '::after').backgroundColor : null,
+  })))
+  assert.deepEqual(indicators, stages.map((stage, index) => {
+    const completed = index < currentIndex || (index === currentIndex && stage === 'Won')
+    const current = index === currentIndex
+    return {
+      status: completed ? 'Completed' : current ? 'Current' : 'Pending',
+      current: current ? 'step' : null,
+      icon: `deal-overview-stage-${completed ? 'complete' : current ? 'current' : 'pending'}.svg`,
+      connector: index === stages.length - 1 ? null : index < currentIndex ? 'rgb(22, 163, 74)' : 'rgb(245, 245, 245)',
+    }
+  }))
+}
 const checks = []
 const renderedAssets = new Map()
 const responsive = []
@@ -256,6 +278,17 @@ try {
   assert.equal(await screenHeader().getByRole('searchbox').inputValue(), '')
   const opportunityDrawer = page.getByRole('dialog', { name: 'New Opportunity', exact: true })
   const discardOpportunity = page.getByRole('dialog', { name: 'Discard unsaved changes?', exact: true })
+  const companySpacing = () => opportunityDrawer.evaluate(drawer => {
+    const company = drawer.querySelector('[data-opportunity-field="company"]')
+    const opportunity = drawer.querySelector('[data-opportunity-field="opportunity"]')
+    const input = company.querySelector('input').getBoundingClientRect()
+    const error = company.querySelector('[role="alert"]')?.getBoundingClientRect()
+    return {
+      labelToInput: input.top - company.querySelector('label').getBoundingClientRect().top,
+      gapAfterContent: opportunity.getBoundingClientRect().top - (error?.bottom ?? input.bottom),
+      errorGap: error ? error.top - input.bottom : null,
+    }
+  })
   const storedRecords = () => page.evaluate(() => localStorage.getItem('travix-crm-prototype'))
   const initialRecords = await storedRecords()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -268,6 +301,20 @@ try {
       for (const action of ['Cancel', 'Close New Opportunity']) {
         const dismiss = opportunityDrawer.getByRole('button', { name: action, exact: true })
         await button('New Opportunity').click()
+        await wait(opportunityDrawer)
+        assert.deepEqual(await opportunityDrawer.locator('[data-opportunity-field]').evaluateAll(fields =>
+          fields.map(field => field.dataset.opportunityField)), ['company', 'opportunity', 'destination', 'travelType', 'travelers', 'budget', 'departure', 'arrival'])
+        assert(await opportunityDrawer.getByLabel('Company name').evaluate(input => input === document.activeElement))
+        if (route === 'dashboard' && action === 'Cancel') {
+          assert.deepEqual(await companySpacing(), { labelToInput: 24, gapAfterContent: 16, errorGap: null })
+          await page.keyboard.press('Tab')
+          assert.deepEqual(await companySpacing(), { labelToInput: 24, gapAfterContent: 16, errorGap: null })
+          await page.screenshot({ path: join(output, `opportunity-field-spacing-${width}.png`), animations: 'disabled' })
+          await opportunityDrawer.getByRole('button', { name: 'Create opportunity', exact: true }).click()
+          await wait(opportunityDrawer.getByText('Company name is required.'))
+          assert.deepEqual(await companySpacing(), { labelToInput: 24, gapAfterContent: 16, errorGap: 4 })
+          await page.screenshot({ path: join(output, `opportunity-field-spacing-error-${width}.png`), animations: 'disabled' })
+        }
         await dismiss.click()
         await opportunityDrawer.waitFor({ state: 'hidden' })
         assert.equal(await discardOpportunity.count(), 0)
@@ -277,6 +324,10 @@ try {
         const name = opportunityDrawer.getByLabel('Opportunity name')
         assert.equal(await name.inputValue(), '')
         await name.fill('Unsaved drawer regression')
+        if (route === 'dashboard' && action === 'Cancel') {
+          await opportunityDrawer.getByLabel('Company name').fill('Unsaved company')
+          assert.deepEqual(await companySpacing(), { labelToInput: 24, gapAfterContent: 16, errorGap: null })
+        }
         await dismiss.click()
         await wait(discardOpportunity)
         if (title === 'Proposals' && action === 'Cancel') {
@@ -301,7 +352,9 @@ try {
   await button('New Opportunity').click()
   await shot('04-opportunity', dialog())
   assert.deepEqual(await dialog().locator('[data-opportunity-field]').evaluateAll(fields =>
-    fields.slice(0, 3).map(field => field.dataset.opportunityField)), ['opportunity', 'company', 'destination'])
+    fields.slice(0, 3).map(field => field.dataset.opportunityField)), ['company', 'opportunity', 'destination'])
+  assert(await dialog().getByLabel('Company name').evaluate(input => input === document.activeElement))
+  await page.keyboard.press('Tab')
   assert(await dialog().getByLabel('Opportunity name').evaluate(input => input === document.activeElement))
   assert.equal(await dialog().evaluate(element => element.offsetWidth), 528)
   assert.deepEqual(await dialog().evaluate(element => {
@@ -417,6 +470,7 @@ try {
   await shot('08-new-inquiry', button('Move to Qualified'))
   assert.equal(await dialog().evaluate(element => element.offsetWidth), 528)
   await button('Deal details').click()
+  await verifyDealStages('New Inquiry')
   await button('Edit deal').click()
   assert.equal(await dialog().getByLabel('Account').inputValue(), 'Cedar Bay Fictional Travel')
   await dialog().getByLabel('Account').fill('Unsaved account name')
@@ -468,6 +522,7 @@ try {
   await shot('10-qualified-drawer', button('Create Proposal'))
   await button('Deal details').click()
   await shot('11-qualified-details', page.getByRole('heading', { name: 'Deal Details' }))
+  await verifyDealStages('Qualified')
   const proposalsNav = page.locator('#sidebar-nav').getByRole('link', { name: 'Proposals' })
   assert.equal(await proposalsNav.getAttribute('href'), '#sales-pipeline?scope=proposals')
   await proposalsNav.click()
@@ -491,13 +546,39 @@ try {
   await verifyHeader()
   await chooseOption(page.getByRole('combobox', { name: 'Proposal Type', exact: true }), 'Corporate Travel')
   await day('Valid Until')
+  const proposalName = page.getByLabel('Proposal Name')
+  const validName = await proposalName.inputValue()
+  await proposalName.fill('')
+  await button('Continue to Travel Services').click()
+  const detailsNotice = page.getByRole('alert').filter({ hasText: 'Enter a proposal name' })
+  await wait(detailsNotice)
+  await proposalName.fill(validName)
+  await detailsNotice.waitFor({ state: 'hidden' })
   await button('Continue to Travel Services').click()
   await shot('13-travel-services', page.getByRole('checkbox', { name: 'Flights' }))
+  const servicesNotice = page.getByRole('alert').filter({ hasText: 'Select at least one travel service.' })
+  await button('Continue to Pricing').click()
+  await wait(servicesNotice)
+  await link('Back to Proposal Details').click()
+  await wait(proposalName)
+  assert.equal(await introduction.inputValue(), message)
+  await servicesNotice.waitFor({ state: 'hidden' })
+  await button('Continue to Travel Services').click()
+  await wait(page.getByRole('checkbox', { name: 'Flights' }))
+  assert.equal(await servicesNotice.count(), 0)
+  await page.setViewportSize({ width: 390, height: 730 })
+  await button('Continue to Pricing').click()
+  await wait(servicesNotice)
+  await page.screenshot({ path: join(output, 'proposal-services-validation-mobile.png'), animations: 'disabled' })
   await page.getByRole('checkbox', { name: 'Flights' }).check()
+  await servicesNotice.waitFor({ state: 'hidden' })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+  await page.setViewportSize({ width: 1440, height: 1200 })
   await button('Continue to Pricing').click()
   const terms = page.getByRole('combobox', { name: 'Payment Terms', exact: true })
   await shot('14-pricing', terms)
   assert.deepEqual(await terms.evaluate(element => [element.offsetWidth, element.offsetHeight]), [425, 40])
+  await measureResponsive('proposal-pricing')
   await terms.press('ArrowDown')
   await shot('pricing-dropdown-open', page.getByRole('option', { name: '50% deposit, 50% before departure', exact: true }))
   await terms.press('Enter')
@@ -521,6 +602,7 @@ try {
   await button('Confirm prices').click()
   await button('Continue to Review').click()
   await shot('16-review', button('Send Proposal'), 1600)
+  await measureResponsive('proposal-review')
   await button('Edit pricing').click()
   assert.equal(await valueOf(flightPrice), '350.25')
   await button('Continue to Review').click()
@@ -583,6 +665,7 @@ try {
   assert.equal(numericValue(await salesPipelineValue()), initialValue)
   await button('Deal details').click()
   await shot('won-deal-details', page.getByRole('heading', { name: 'Deal Details', exact: true }))
+  await verifyDealStages('Won')
   assert.equal(await page.getByText('Proposal sent successfully', { exact: true }).count(), 0)
   assert.equal(await page.locator('[data-stage-status=Completed][aria-current=step]').count(), 1)
   await page.reload()
@@ -714,7 +797,18 @@ try {
   assert.match(await chart.innerText(), /Lost\s+[1-9]\d*%/)
   await link('Sale pipeline').click()
   assert.equal(numericValue(await salesPipelineValue()), numericValue(valueBeforeLost))
-  await page.goto(new URL('/#create-proposal/pipeline-0', origin).href)
+  await page.goto(new URL('/#deal-details/pipeline-10', origin).href)
+  await wait(page.getByText('Current Stage: Negotiation', { exact: true }))
+  await verifyDealStages('Negotiation')
+  await page.goto(new URL('/#deal-details/pipeline-0', origin).href)
+  await wait(page.getByText('Current Stage: Proposal', { exact: true }))
+  await verifyDealStages('Proposal')
+  await shot('proposal-stage-desktop', page.getByRole('region', { name: 'Deal stage', exact: true }))
+  await page.setViewportSize({ width: 390, height: 730 })
+  await verifyDealStages('Proposal')
+  await page.getByRole('region', { name: 'Deal stage', exact: true }).screenshot({ path: join(output, 'proposal-stage-mobile.png'), animations: 'disabled' })
+  await page.setViewportSize({ width: 1440, height: 1200 })
+  await link('Create Proposal').click()
   assert.match(await introduction.inputValue(), /^We’re pleased to present/)
   await wait(page.getByRole('img', { name: 'Mountain lake in Banff' }))
 
@@ -722,8 +816,8 @@ try {
   await button('New Opportunity').click()
   await button('Create opportunity').click()
   await wait(dialog().getByText('Opportunity name is required.'))
-  await page.waitForFunction(() => document.activeElement?.getAttribute('name') === 'opportunity')
-  assert(await dialog().getByLabel('Opportunity name').evaluate(input => input === document.activeElement))
+  await page.waitForFunction(() => document.activeElement?.getAttribute('name') === 'company')
+  assert(await dialog().getByLabel('Company name').evaluate(input => input === document.activeElement))
   await dialog().getByRole('button', { name: 'Cancel', exact: true }).click()
   await button('New Opportunity').click()
   await dialog().getByLabel('Opportunity name').fill('Regional leadership retreat')
