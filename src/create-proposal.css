@@ -135,7 +135,7 @@
 :is(.proposal-fields input, .proposal-fields textarea, .proposal-amount-sm)[aria-invalid=true] { border-color: var(--color-danger); }
 :is(.proposal-fields input, .proposal-fields textarea, .proposal-amount-sm)[aria-invalid=true]:focus-visible { outline: 1px solid var(--color-info); outline-offset: -2px; }
 :is(.proposal-fields input, .proposal-fields textarea, .proposal-amount-sm):disabled { background: var(--color-surface-subtle); color: var(--color-muted); }
-.proposal-form .primary:disabled { background: var(--color-brand-surface); color: var(--color-muted); cursor: default; }
+.proposal-form .primary[type="submit"]:disabled { background: var(--color-brand-surface); color: var(--color-on-brand); border-radius: var(--radius-dashboard-panel); cursor: default; }
 .pipeline-result-state { display: grid; justify-items: center; gap: 16px; text-align: center; padding: 64px 16px; }
 .pipeline-result-state h2 { font-size: 20px; font-weight: 700; }
 .pipeline-result-state p { max-width: 36ch; }

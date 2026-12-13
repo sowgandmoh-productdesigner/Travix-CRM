@@ -48,19 +48,35 @@ const currencies = [
   { value: 'USD', label: 'USD – US Dollar' },
 ]
 const paymentTerms = ['50% deposit, 50% before departure']
-const destinationImages: Readonly<Record<string, { src: string; alt: string }>> = {
-  vancouver: { src: '/figma/proposal-vancouver.png', alt: 'Vancouver waterfront and mountains' },
-  banff: { src: '/figma/proposal-banff.png', alt: 'Mountain lake in Banff' },
+const destinationImages: Readonly<Record<string, string>> = {
+  banff: 'Mountain lake in Banff',
+  barcelona: 'Sagrada Família in Barcelona',
+  calgary: 'Calgary skyline and Calgary Tower',
+  cancun: 'White-sand coast of Cancún',
+  chicago: 'Chicago skyline across Lake Michigan',
+  frankfurt: 'Frankfurt skyline from the Main River',
+  'las-vegas': 'Las Vegas Strip at dusk',
+  london: 'Westminster Bridge and Big Ben in London',
+  milan: 'Milan Cathedral and Piazza del Duomo',
+  orlando: 'Orlando skyline across Lake Eola',
+  paris: 'Eiffel Tower in Paris',
+  singapore: 'Marina Bay waterfront in Singapore',
+  tokyo: 'Tokyo Tower and the city skyline',
+  toronto: 'Toronto skyline and the CN Tower',
+  vancouver: 'Vancouver waterfront and mountains',
 }
 
 function DestinationImage({ destination }: { destination?: string }) {
-  const city = destination?.split(',')[0].trim().toLowerCase()
-  const image = city && Object.hasOwn(destinationImages, city) ? destinationImages[city] : undefined
-  const [failed, setFailed] = useState<string>()
+  const city = destination?.split(',')[0].normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase().replace(/\s+/g, '-')
+  const alt = city && Object.hasOwn(destinationImages, city) ? destinationImages[city] : undefined
+  const [useFallback, setUseFallback] = useState(false)
+  const [fallbackFailed, setFallbackFailed] = useState(false)
+  const showDestination = !!alt && !useFallback
 
-  if (image && failed !== image.src) {
-    return <img className="proposal-destination-image" src={image.src} alt={image.alt}
-      onError={() => setFailed(image.src)} />
+  if (alt && !fallbackFailed) {
+    return <img className="proposal-destination-image" src={`/destinations/${showDestination ? city : 'fallback'}.webp`}
+      alt={showDestination ? alt : 'Coastal waterfront and ferry'}
+      onError={() => showDestination ? setUseFallback(true) : setFallbackFailed(true)} />
   }
   return <div className="proposal-destination-image proposal-destination-placeholder">
     <ProposalIcon name="summary-location" />
@@ -344,7 +360,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
   }
 
   async function send() {
-    if (pending.current || !deal || !draft || total === undefined || available !== 3) return
+    if (pending.current || step !== 'review' || !deal || !draft || total === undefined || available !== 3) return
     pending.current = true
     setSending(true)
     await new Promise(resolve => window.setTimeout(resolve, 700))
@@ -398,7 +414,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
             : <PrimaryButton type="submit" disabled={step === 'pricing' && !pricingValid}>Continue to {editFromReview && available === 3 ? 'Review' : steps[active + 1]}<Icon name="deal-overview-forward" size={24} /></PrimaryButton>}</div>}
       </footer>
     </form> : <p className="surface proposal-card">{isSentView ? 'This sent proposal is unavailable.' : 'This opportunity is unavailable.'}</p>}
-    {draft && visibleDeal && !isSentView && !closedDeal && <dialog ref={confirmation} className="surface modal crm-flow-dialog" aria-labelledby="send-title"
+    {step === 'review' && draft && visibleDeal && !isSentView && !closedDeal && <dialog ref={confirmation} className="surface modal crm-flow-dialog" aria-labelledby="send-title"
       aria-describedby="send-description" data-pending={sending}
       onKeyDown={containConfirmationTab} onClose={() => sendButton.current?.focus()}
       onCancel={event => { if (pending.current) event.preventDefault() }}>
