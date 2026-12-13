@@ -120,7 +120,6 @@
 .opportunity-drawer .drawer-actions button { font-weight: 500; }
 .opportunity-drawer .drawer-header::after { inset-inline: 0; }
 .opportunity-fields > :not([data-opportunity-field="travelers"], [data-opportunity-field="budget"]) { grid-column: 1 / -1; }
-.opportunity-fields :is([data-opportunity-field=company], [data-opportunity-field=travelers]) { min-height: 96px; }
 .opportunity-fields :is([data-opportunity-field=destination], [data-opportunity-field=travelType]) { padding-bottom: 24px; border-bottom: 1px solid var(--color-border); }
 .opportunity-fields .date-picker { --date-picker-field-height: 40px; }
 .opportunity-fields :is([data-opportunity-field=travelers], [data-opportunity-field=budget], .proposal-field-row) { margin-top: 4px; }

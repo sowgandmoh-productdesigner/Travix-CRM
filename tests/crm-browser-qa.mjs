@@ -278,6 +278,17 @@ try {
   assert.equal(await screenHeader().getByRole('searchbox').inputValue(), '')
   const opportunityDrawer = page.getByRole('dialog', { name: 'New Opportunity', exact: true })
   const discardOpportunity = page.getByRole('dialog', { name: 'Discard unsaved changes?', exact: true })
+  const companySpacing = () => opportunityDrawer.evaluate(drawer => {
+    const company = drawer.querySelector('[data-opportunity-field="company"]')
+    const opportunity = drawer.querySelector('[data-opportunity-field="opportunity"]')
+    const input = company.querySelector('input').getBoundingClientRect()
+    const error = company.querySelector('[role="alert"]')?.getBoundingClientRect()
+    return {
+      labelToInput: input.top - company.querySelector('label').getBoundingClientRect().top,
+      gapAfterContent: opportunity.getBoundingClientRect().top - (error?.bottom ?? input.bottom),
+      errorGap: error ? error.top - input.bottom : null,
+    }
+  })
   const storedRecords = () => page.evaluate(() => localStorage.getItem('travix-crm-prototype'))
   const initialRecords = await storedRecords()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -294,6 +305,16 @@ try {
         assert.deepEqual(await opportunityDrawer.locator('[data-opportunity-field]').evaluateAll(fields =>
           fields.map(field => field.dataset.opportunityField)), ['company', 'opportunity', 'destination', 'travelType', 'travelers', 'budget', 'departure', 'arrival'])
         assert(await opportunityDrawer.getByLabel('Company name').evaluate(input => input === document.activeElement))
+        if (route === 'dashboard' && action === 'Cancel') {
+          assert.deepEqual(await companySpacing(), { labelToInput: 24, gapAfterContent: 16, errorGap: null })
+          await page.keyboard.press('Tab')
+          assert.deepEqual(await companySpacing(), { labelToInput: 24, gapAfterContent: 16, errorGap: null })
+          await page.screenshot({ path: join(output, `opportunity-field-spacing-${width}.png`), animations: 'disabled' })
+          await opportunityDrawer.getByRole('button', { name: 'Create opportunity', exact: true }).click()
+          await wait(opportunityDrawer.getByText('Company name is required.'))
+          assert.deepEqual(await companySpacing(), { labelToInput: 24, gapAfterContent: 16, errorGap: 4 })
+          await page.screenshot({ path: join(output, `opportunity-field-spacing-error-${width}.png`), animations: 'disabled' })
+        }
         await dismiss.click()
         await opportunityDrawer.waitFor({ state: 'hidden' })
         assert.equal(await discardOpportunity.count(), 0)
@@ -303,6 +324,10 @@ try {
         const name = opportunityDrawer.getByLabel('Opportunity name')
         assert.equal(await name.inputValue(), '')
         await name.fill('Unsaved drawer regression')
+        if (route === 'dashboard' && action === 'Cancel') {
+          await opportunityDrawer.getByLabel('Company name').fill('Unsaved company')
+          assert.deepEqual(await companySpacing(), { labelToInput: 24, gapAfterContent: 16, errorGap: null })
+        }
         await dismiss.click()
         await wait(discardOpportunity)
         if (title === 'Proposals' && action === 'Cancel') {
