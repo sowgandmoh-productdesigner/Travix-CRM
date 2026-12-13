@@ -236,6 +236,22 @@ export function Dashboard() {
     window.history.back()
   }
 
+  function openSentProposal(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    const target = event.currentTarget.hash
+    window.history.pushState({ sentProposalOrigin: window.location.hash }, '', target)
+    setFeedback(undefined)
+    setDestination(target.slice(1))
+  }
+
+  function backFromSentProposal(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+      window.history.state?.sentProposalOrigin !== event.currentTarget.hash) return
+    event.preventDefault()
+    window.history.back()
+  }
+
   function restoreDetailFocus() {
     const trigger = detailTrigger.current
     detailTrigger.current = null
@@ -368,7 +384,7 @@ export function Dashboard() {
     {storageError && <p className="proposal-notice" role="alert">{storageError}</p>}
     {isCreateProposal ? <CreateProposal key={detailId} deal={detailDeal ? withProgress(detailDeal) : undefined}
       draft={detailDeal ? proposalDrafts[detailDeal.id] : undefined}
-      sent={savedProposal} route={new URLSearchParams(routeQuery)} onSend={sendProposal}
+      sent={savedProposal} route={new URLSearchParams(routeQuery)} onSend={sendProposal} onBackFromSent={backFromSentProposal}
       onDraftChange={changes => {
         if (detailDeal) commit(previous => ({
           ...previous,
@@ -376,7 +392,7 @@ export function Dashboard() {
         }))
       }}
       query={query} onSearch={setQuery} onCreate={() => openCreate()} /> : isDealDetails ? <DealDetailsOverview deal={currentDeal} onBack={backToPipeline} sent={!!savedProposal} proposalLink={proposalLink}
-      query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal}
+      query={query} onSearch={setQuery} onCreate={() => openCreate()} travelTypes={travelTypes} onSave={saveDeal} onViewProposal={openSentProposal}
       onDismissSend={feedback?.route === destination ? () => setFeedback(undefined) : undefined} /> : <main id={isPipeline ? 'sales-pipeline' : 'dashboard'} className="dashboard flex min-w-0 flex-col">
       <Header query={isTasks ? taskQuery : query} onSearch={isTasks ? setTaskQuery : setQuery}
         onCreate={isTasks ? undefined : openCreate} isPipeline={isPipeline}

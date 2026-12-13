@@ -127,10 +127,11 @@ function OverviewContent({ deal, sent, openEdit }: { deal: Deal; sent: boolean; 
   </>
 }
 
-export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent, proposalLink, travelTypes, onSave, onDismissSend }: {
+export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, sent, proposalLink, travelTypes, onSave, onDismissSend, onViewProposal }: {
   deal?: Deal; query: string; onSearch: (query: string) => void; onCreate: () => void; onBack: MouseEventHandler<HTMLAnchorElement>
   sent: boolean
   proposalLink?: string
+  onViewProposal: MouseEventHandler<HTMLAnchorElement>
   travelTypes: string[]
   onSave: (deal: Deal, changes: Partial<Deal>) => boolean
   onDismissSend?: () => void
@@ -162,7 +163,7 @@ export function DealDetailsOverview({ deal, query, onSearch, onCreate, onBack, s
       <a href="#sales-pipeline" onClick={onBack}><OverviewIcon name="back" />Back to Pipeline</a>
       {deal && <div>
         <button type="button" aria-disabled="true">Log Activity</button>
-        {proposalLink && <a className="primary" href={proposalLink}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
+        {proposalLink && <a className="primary" href={proposalLink} onClick={sent ? onViewProposal : undefined}>{sent ? 'View Proposal' : 'Create Proposal'}<OverviewIcon name="forward" /></a>}
       </div>}
     </footer>
   </main>

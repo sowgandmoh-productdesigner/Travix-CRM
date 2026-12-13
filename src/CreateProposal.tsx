@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react'
 import { CrmFeedback, Header, Icon, PrimaryButton } from './components'
 import { DatePicker } from './DatePicker'
 import { containConfirmationTab } from './dialog-focus'
@@ -271,13 +271,14 @@ function ProposalFields({ deal, draft, update, step, edit, total, sent }: {
   </div>
 }
 
-export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange, onSend, query, onSearch, onCreate }: {
+export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange, onSend, onBackFromSent, query, onSearch, onCreate }: {
   deal?: Deal
   draft?: ProposalDraft
   sent?: SentProposal
   route: URLSearchParams
   onDraftChange: (value: Partial<ProposalDraft>) => void
   onSend: (deal: Deal, draft: ProposalDraft) => boolean
+  onBackFromSent: MouseEventHandler<HTMLAnchorElement>
   query: string
   onSearch: (value: string) => void
   onCreate: () => void
@@ -404,7 +405,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
         Your proposal was not sent. Please try again.
       </CrmFeedback>}
       <footer className="surface deal-overview-footer">
-        <a href={isSentView || active === 0 ? dealPath : stepPath(stepIds[active - 1])}><Icon name="deal-overview-back" size={24} />Back to {isSentView || active === 0 ? 'Deal Details' : steps[active - 1]}</a>
+        <a href={isSentView || active === 0 ? dealPath : stepPath(stepIds[active - 1])} onClick={isSentView ? onBackFromSent : undefined}><Icon name="deal-overview-back" size={24} />Back to {isSentView || active === 0 ? 'Deal Details' : steps[active - 1]}</a>
         {!isSentView && <div><button type="button" aria-disabled="true">Log Activity</button>
           {step === 'review' ? <button ref={sendButton} type="button" className="primary" onClick={() => {
             setSendFailed(false)
