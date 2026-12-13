@@ -266,7 +266,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
   onSearch: (value: string) => void
   onCreate: () => void
 }) {
-  const [notice, setNotice] = useState('')
+  const [invalidStep, setInvalidStep] = useState<'details' | 'services'>()
   const [sendFailed, setSendFailed] = useState(false)
   const [editFromReview, setEditFromReview] = useState(false)
   const [sending, setSending] = useState(false)
@@ -292,9 +292,16 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
   const requested = Math.max(0, stepIds.findIndex(item => item === route.get('step')))
   const active = isSentView ? 3 : Math.min(available, requested)
   const step = stepIds[active]
+  const notice = invalidStep === step && step === 'details' && !detailsValid
+    ? 'Enter a proposal name, proposal type, and validity date of today or later.'
+    : invalidStep === step && step === 'services' && !servicesValid ? 'Select at least one travel service.' : ''
   const dealPath = deal ? `#deal-details/${encodeURIComponent(deal.id)}` : '#sales-pipeline'
   const draftPath = deal ? `#create-proposal/${encodeURIComponent(deal.id)}` : ''
   const stepPath = (next: Step) => draftPath + (next === 'details' ? '' : `?step=${next}`)
+
+  useEffect(() => {
+    if (!notice) setInvalidStep(undefined)
+  }, [notice])
 
   useEffect(() => {
     if (!isSentView && requested > available) {
@@ -315,17 +322,17 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
   }, [draftPath, sending])
 
   function go(next: Step) {
-    setNotice('')
+    setInvalidStep(undefined)
     window.location.hash = stepPath(next)
   }
 
   function continueStep() {
     if (step === 'details' && !detailsValid) {
-      setNotice('Enter a proposal name, proposal type, and validity date of today or later.')
+      setInvalidStep('details')
       return
     }
     if (step === 'services' && !servicesValid) {
-      setNotice('Select at least one travel service.')
+      setInvalidStep('services')
       return
     }
     if (editFromReview && detailsValid && servicesValid && pricingValid) {
@@ -384,7 +391,6 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
         <a href={isSentView || active === 0 ? dealPath : stepPath(stepIds[active - 1])}><Icon name="deal-overview-back" size={24} />Back to {isSentView || active === 0 ? 'Deal Details' : steps[active - 1]}</a>
         {!isSentView && <div><button type="button" aria-disabled="true">Log Activity</button>
           {step === 'review' ? <button ref={sendButton} type="button" className="primary" onClick={() => {
-            setNotice('')
             setSendFailed(false)
             confirmation.current?.showModal()
             cancelSend.current?.focus()
