@@ -252,7 +252,52 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 1200 })
   await link('Dashboard').click()
+  await wait(page.getByRole('heading', { name: 'Sales Dashboard', exact: true }))
   assert.equal(await screenHeader().getByRole('searchbox').inputValue(), '')
+  const opportunityDrawer = page.getByRole('dialog', { name: 'New Opportunity', exact: true })
+  const discardOpportunity = page.getByRole('dialog', { name: 'Discard unsaved changes?', exact: true })
+  const storedRecords = () => page.evaluate(() => localStorage.getItem('travix-crm-prototype'))
+  const initialRecords = await storedRecords()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 670 : 900 })
+    for (const [route, title] of [['dashboard', 'Sales Dashboard'], ['sales-pipeline', 'Sales Pipeline'], ['sales-pipeline?scope=proposals', 'Proposals']]) {
+      await page.goto(`${origin}/#${route}`)
+      await wait(page.getByRole('heading', { name: title, exact: true }))
+      const entryUrl = page.url()
+      for (const action of ['Cancel', 'Close New Opportunity']) {
+        const dismiss = opportunityDrawer.getByRole('button', { name: action, exact: true })
+        await button('New Opportunity').click()
+        await dismiss.click()
+        await opportunityDrawer.waitFor({ state: 'hidden' })
+        assert.equal(await discardOpportunity.count(), 0)
+        assert(await button('New Opportunity').evaluate(el => el === document.activeElement))
+
+        await button('New Opportunity').click()
+        const name = opportunityDrawer.getByLabel('Opportunity name')
+        assert.equal(await name.inputValue(), '')
+        await name.fill('Unsaved drawer regression')
+        await dismiss.click()
+        await wait(discardOpportunity)
+        if (title === 'Proposals' && action === 'Cancel') {
+          await page.screenshot({ path: join(output, `opportunity-cancel-confirmation-${width}.png`), animations: 'disabled' })
+        }
+        await discardOpportunity.getByRole('button', { name: 'Keep Editing', exact: true }).click()
+        await discardOpportunity.waitFor({ state: 'hidden' })
+        assert.equal(await name.inputValue(), 'Unsaved drawer regression')
+        await dismiss.click()
+        await discardOpportunity.getByRole('button', { name: 'Discard Changes', exact: true }).click()
+        await opportunityDrawer.waitFor({ state: 'hidden' })
+        assert.equal(page.url(), entryUrl)
+        assert.equal(await storedRecords(), initialRecords)
+      }
+    }
+  }
+  checks.push('opportunity-dismissal-desktop-and-mobile')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 1200 })
+  await page.goto(`${origin}/#dashboard`)
+  await wait(page.getByRole('heading', { name: 'Sales Dashboard', exact: true }))
   await button('New Opportunity').click()
   await shot('04-opportunity', dialog())
   assert.deepEqual(await dialog().locator('[data-opportunity-field]').evaluateAll(fields =>
