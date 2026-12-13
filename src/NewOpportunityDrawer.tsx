@@ -8,8 +8,8 @@ import { boardDeals, formatCrmDate } from './prototype-data'
 import type { Deal } from './data'
 
 const fields = [
-  ['opportunity', 'Opportunity name', 'Enter opportunity name'],
   ['company', 'Company name', 'Enter company name'],
+  ['opportunity', 'Opportunity name', 'Enter opportunity name'],
   ['destination', 'Destination', 'Enter destination'],
   ['travelType', 'Travel Type', 'Select travel type'],
   ['travelers', 'Number of travelers', 'Enter number of travelers'],
@@ -154,7 +154,7 @@ export function NewOpportunityDrawer({ dialog, travelTypes, onCreate }: {
                   onChange={setTravelType} placeholder={placeholder} required errorId={errorId} showTrailingIcon={false} />
                 <input type="hidden" name={name} value={travelType} />
               </> : <label>{label}{name !== 'budget' && ' *'}
-                <input name={name} placeholder={placeholder} required={name !== 'budget'} autoComplete="off" autoFocus={name === 'opportunity'}
+                <input name={name} placeholder={placeholder} required={name !== 'budget'} autoComplete="off" autoFocus={name === 'company'}
                   inputMode={name === 'travelers' ? 'numeric' : name === 'budget' ? 'decimal' : undefined}
                   aria-invalid={errorId ? true : undefined} aria-describedby={errorId} />
               </label>}

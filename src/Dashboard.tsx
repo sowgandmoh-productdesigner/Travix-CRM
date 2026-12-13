@@ -273,7 +273,7 @@ export function Dashboard() {
 
   function openCreate() {
     create.current?.showModal()
-    create.current?.querySelector<HTMLInputElement>('input[name="opportunity"]')?.focus({ preventScroll: true })
+    create.current?.querySelector<HTMLInputElement>('input[name="company"]')?.focus({ preventScroll: true })
   }
 
   function openUnavailable(label: string) {

@@ -23,6 +23,28 @@ const button = name => page.getByRole('button', { name, exact: true })
 const link = name => page.getByRole('link', { name, exact: true })
 const dialog = () => page.locator('dialog[open]').last()
 const wait = locator => locator.waitFor({ state: 'visible', timeout: 5000 })
+async function verifyDealStages(currentStage) {
+  const list = page.getByRole('list', { name: 'Sales stages' })
+  await wait(list)
+  const stages = ['New Inquiry', 'Qualified', 'Proposal', 'Negotiation', 'Won']
+  const currentIndex = stages.indexOf(currentStage)
+  const indicators = await list.getByRole('listitem').evaluateAll(items => items.map((item, index) => ({
+    status: item.dataset.stageStatus,
+    current: item.getAttribute('aria-current'),
+    icon: item.querySelector('img').getAttribute('src').split('/').at(-1),
+    connector: index < items.length - 1 ? getComputedStyle(item, '::after').backgroundColor : null,
+  })))
+  assert.deepEqual(indicators, stages.map((stage, index) => {
+    const completed = index < currentIndex || (index === currentIndex && stage === 'Won')
+    const current = index === currentIndex
+    return {
+      status: completed ? 'Completed' : current ? 'Current' : 'Pending',
+      current: current ? 'step' : null,
+      icon: `deal-overview-stage-${completed ? 'complete' : current ? 'current' : 'pending'}.svg`,
+      connector: index === stages.length - 1 ? null : index < currentIndex ? 'rgb(22, 163, 74)' : 'rgb(245, 245, 245)',
+    }
+  }))
+}
 const checks = []
 const renderedAssets = new Map()
 const responsive = []
@@ -268,6 +290,10 @@ try {
       for (const action of ['Cancel', 'Close New Opportunity']) {
         const dismiss = opportunityDrawer.getByRole('button', { name: action, exact: true })
         await button('New Opportunity').click()
+        await wait(opportunityDrawer)
+        assert.deepEqual(await opportunityDrawer.locator('[data-opportunity-field]').evaluateAll(fields =>
+          fields.map(field => field.dataset.opportunityField)), ['company', 'opportunity', 'destination', 'travelType', 'travelers', 'budget', 'departure', 'arrival'])
+        assert(await opportunityDrawer.getByLabel('Company name').evaluate(input => input === document.activeElement))
         await dismiss.click()
         await opportunityDrawer.waitFor({ state: 'hidden' })
         assert.equal(await discardOpportunity.count(), 0)
@@ -301,7 +327,9 @@ try {
   await button('New Opportunity').click()
   await shot('04-opportunity', dialog())
   assert.deepEqual(await dialog().locator('[data-opportunity-field]').evaluateAll(fields =>
-    fields.slice(0, 3).map(field => field.dataset.opportunityField)), ['opportunity', 'company', 'destination'])
+    fields.slice(0, 3).map(field => field.dataset.opportunityField)), ['company', 'opportunity', 'destination'])
+  assert(await dialog().getByLabel('Company name').evaluate(input => input === document.activeElement))
+  await page.keyboard.press('Tab')
   assert(await dialog().getByLabel('Opportunity name').evaluate(input => input === document.activeElement))
   assert.equal(await dialog().evaluate(element => element.offsetWidth), 528)
   assert.deepEqual(await dialog().evaluate(element => {
@@ -417,6 +445,7 @@ try {
   await shot('08-new-inquiry', button('Move to Qualified'))
   assert.equal(await dialog().evaluate(element => element.offsetWidth), 528)
   await button('Deal details').click()
+  await verifyDealStages('New Inquiry')
   await button('Edit deal').click()
   assert.equal(await dialog().getByLabel('Account').inputValue(), 'Cedar Bay Fictional Travel')
   await dialog().getByLabel('Account').fill('Unsaved account name')
@@ -468,6 +497,7 @@ try {
   await shot('10-qualified-drawer', button('Create Proposal'))
   await button('Deal details').click()
   await shot('11-qualified-details', page.getByRole('heading', { name: 'Deal Details' }))
+  await verifyDealStages('Qualified')
   const proposalsNav = page.locator('#sidebar-nav').getByRole('link', { name: 'Proposals' })
   assert.equal(await proposalsNav.getAttribute('href'), '#sales-pipeline?scope=proposals')
   await proposalsNav.click()
@@ -610,6 +640,7 @@ try {
   assert.equal(numericValue(await salesPipelineValue()), initialValue)
   await button('Deal details').click()
   await shot('won-deal-details', page.getByRole('heading', { name: 'Deal Details', exact: true }))
+  await verifyDealStages('Won')
   assert.equal(await page.getByText('Proposal sent successfully', { exact: true }).count(), 0)
   assert.equal(await page.locator('[data-stage-status=Completed][aria-current=step]').count(), 1)
   await page.reload()
@@ -741,7 +772,18 @@ try {
   assert.match(await chart.innerText(), /Lost\s+[1-9]\d*%/)
   await link('Sale pipeline').click()
   assert.equal(numericValue(await salesPipelineValue()), numericValue(valueBeforeLost))
-  await page.goto(new URL('/#create-proposal/pipeline-0', origin).href)
+  await page.goto(new URL('/#deal-details/pipeline-10', origin).href)
+  await wait(page.getByText('Current Stage: Negotiation', { exact: true }))
+  await verifyDealStages('Negotiation')
+  await page.goto(new URL('/#deal-details/pipeline-0', origin).href)
+  await wait(page.getByText('Current Stage: Proposal', { exact: true }))
+  await verifyDealStages('Proposal')
+  await shot('proposal-stage-desktop', page.getByRole('region', { name: 'Deal stage', exact: true }))
+  await page.setViewportSize({ width: 390, height: 730 })
+  await verifyDealStages('Proposal')
+  await page.getByRole('region', { name: 'Deal stage', exact: true }).screenshot({ path: join(output, 'proposal-stage-mobile.png'), animations: 'disabled' })
+  await page.setViewportSize({ width: 1440, height: 1200 })
+  await link('Create Proposal').click()
   assert.match(await introduction.inputValue(), /^We’re pleased to present/)
   await wait(page.getByRole('img', { name: 'Mountain lake in Banff' }))
 
@@ -749,8 +791,8 @@ try {
   await button('New Opportunity').click()
   await button('Create opportunity').click()
   await wait(dialog().getByText('Opportunity name is required.'))
-  await page.waitForFunction(() => document.activeElement?.getAttribute('name') === 'opportunity')
-  assert(await dialog().getByLabel('Opportunity name').evaluate(input => input === document.activeElement))
+  await page.waitForFunction(() => document.activeElement?.getAttribute('name') === 'company')
+  assert(await dialog().getByLabel('Company name').evaluate(input => input === document.activeElement))
   await dialog().getByRole('button', { name: 'Cancel', exact: true }).click()
   await button('New Opportunity').click()
   await dialog().getByLabel('Opportunity name').fill('Regional leadership retreat')

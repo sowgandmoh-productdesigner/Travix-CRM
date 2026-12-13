@@ -51,12 +51,7 @@ function OverviewContent({ deal, sent, openEdit }: { deal: Deal; sent: boolean; 
     ['Destination', deal.destination, 'destination'], ['Travel Dates', compactTravel, 'dates'],
     ['Travelers', deal.travellers === undefined ? undefined : `${deal.travellers} People`, 'travellers'], ['Travel Type', deal.travelType, 'package'],
   ] as const
-  const visited = new Set(deal.stageTrail)
-  for (const { name } of stages) {
-    if (deal.activity?.some(entry => entry.title === `Moved to ${name}`)) visited.add(name)
-  }
   const currentIndex = stages.findIndex(({ name }) => name === deal.stage)
-  const firstVisit = stages.findIndex(({ name }) => visited.has(name))
   let checklist = deal.checklist?.map((task, index) => {
     const completed = deal.id === 'northstar-retreat' && (sent ? index < 4 : currentIndex >= 1 && index < 2)
     return completed ? { ...task, status: 'Completed' as const } : task
@@ -102,9 +97,8 @@ function OverviewContent({ deal, sent, openEdit }: { deal: Deal; sent: boolean; 
         <OverviewCard id="deal-overview-stage" title="Deal stage" icon="stages">
           <ol className="deal-overview-stages" aria-label="Sales stages" dir="ltr">{stages.map(({ name }, index) => {
             const current = index === currentIndex
-            const complete = (index < currentIndex && visited.has(name)) || (current && name === 'Won')
-            const skipped = firstVisit >= 0 && index > firstVisit && index < currentIndex && !complete
-            const status = complete ? 'Completed' : current ? 'Current' : skipped ? 'Skipped' : index < currentIndex ? 'No recorded visit' : 'Pending'
+            const complete = index < currentIndex || (current && name === 'Won')
+            const status = complete ? 'Completed' : current ? 'Current' : 'Pending'
             const connectsNext = index < stages.length - 1
             return <li key={name} aria-current={current ? 'step' : undefined} data-complete={complete}
               data-connects-next={connectsNext} data-stage-status={status} title={status}>
