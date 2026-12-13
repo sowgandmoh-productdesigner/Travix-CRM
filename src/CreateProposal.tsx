@@ -344,7 +344,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
   }
 
   async function send() {
-    if (pending.current || !deal || !draft || total === undefined || available !== 3) return
+    if (pending.current || step !== 'review' || !deal || !draft || total === undefined || available !== 3) return
     pending.current = true
     setSending(true)
     await new Promise(resolve => window.setTimeout(resolve, 700))
@@ -398,7 +398,7 @@ export function CreateProposal({ deal, draft: stored, sent, route, onDraftChange
             : <PrimaryButton type="submit" disabled={step === 'pricing' && !pricingValid}>Continue to {editFromReview && available === 3 ? 'Review' : steps[active + 1]}<Icon name="deal-overview-forward" size={24} /></PrimaryButton>}</div>}
       </footer>
     </form> : <p className="surface proposal-card">{isSentView ? 'This sent proposal is unavailable.' : 'This opportunity is unavailable.'}</p>}
-    {draft && visibleDeal && !isSentView && !closedDeal && <dialog ref={confirmation} className="surface modal crm-flow-dialog" aria-labelledby="send-title"
+    {step === 'review' && draft && visibleDeal && !isSentView && !closedDeal && <dialog ref={confirmation} className="surface modal crm-flow-dialog" aria-labelledby="send-title"
       aria-describedby="send-description" data-pending={sending}
       onKeyDown={containConfirmationTab} onClose={() => sendButton.current?.focus()}
       onCancel={event => { if (pending.current) event.preventDefault() }}>
