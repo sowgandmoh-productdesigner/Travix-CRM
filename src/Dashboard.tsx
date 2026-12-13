@@ -87,8 +87,13 @@ export function Dashboard() {
   }
 
   useEffect(() => {
-    function syncLocation() {
+    function syncLocation(event: HashChangeEvent) {
       const route = window.location.hash.slice(1) || 'dashboard'
+      const previousRoute = new URL(event.oldURL).hash.slice(1) || 'dashboard'
+      if (route !== previousRoute && details.current?.open) {
+        detailTrigger.current = null
+        details.current.close()
+      }
       setDestination(route)
       setFeedback(current => current?.route === route ? current : undefined)
     }
